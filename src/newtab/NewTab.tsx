@@ -1,0 +1,314 @@
+import { useEffect, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { signInWithGoogle, signOut } from '../lib/auth'
+import { supabase } from '../lib/supabaseClient'
+import { useBackground } from '../lib/useBackground'
+import { usePins } from '../lib/usePins'
+import { useTodos } from '../lib/useTodos'
+import { dateKeyOf, useCalendarEvents } from '../lib/useCalendarEvents'
+import { idHolidays } from '../data/idHolidays'
+import { useSettings, type LayoutId } from '../lib/useSettings'
+import { dictionaries, intlTag, type Messages } from '../lib/i18n'
+import { LanguageProvider } from '../lib/LanguageProvider'
+import { quoteOfDay } from '../data/quotes'
+import AudioPlayer from './AudioPlayer'
+import BackgroundLayer, { WallpaperControls } from './BackgroundLayer'
+import PinList from './PinList'
+import SearchBar from './SearchBar'
+import TodoPanel from './TodoPanel'
+import CalendarPanel from './CalendarPanel'
+import TopRightBar from './TopRightBar'
+
+function greetingKey(hour: number): keyof Messages {
+  if (hour < 4) return 'greetingNight'
+  if (hour < 11) return 'greetingMorning'
+  if (hour < 15) return 'greetingAfternoon'
+  if (hour < 19) return 'greetingEvening'
+  return 'greetingNight'
+}
+
+function displayName(user: User | null): string | null {
+  if (!user) return null
+  const meta = user.user_metadata as Record<string, unknown>
+  const full = meta.full_name ?? meta.name ?? meta.given_name
+  if (typeof full === 'string' && full.trim()) return full.trim()
+  return user.email?.split('@')[0] ?? null
+}
+
+function FocusEditor({
+  initial,
+  placeholder,
+  onSave,
+}: {
+  initial: string
+  placeholder: string
+  onSave: (value: string) => Promise<void>
+}) {
+  const [draft, setDraft] = useState(initial)
+  return (
+    <input
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => void onSave(draft)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          void onSave(draft)
+        }
+        if (e.key === 'Escape') {
+          void onSave(initial)
+        }
+      }}
+      placeholder={placeholder}
+      className="hero-goal w-full border-b-2 border-white/70 bg-transparent pb-2 text-center font-light outline-none placeholder:text-white/80 focus:border-white"
+      aria-label="Fokus hari ini"
+      autoComplete="off"
+      autoFocus
+    />
+  )
+}
+
+const LAYOUT_AREAS: Record<LayoutId, string> = {
+  klasik: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
+  fokus: '"topright topright topright" "center center center" "bottomleft bottomcenter todo"',
+  dashboard: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
+  poster: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
+}
+
+export default function NewTab() {
+  const settings = useSettings()
+  const locale = settings.settings.language
+  const t = dictionaries[locale]
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 1023px)').matches)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)')
+    const onChange = (e: MediaQueryListEvent) => setIsNarrow(e.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = intlTag(locale)
+  }, [locale])
+
+  const background = useBackground(settings.settings.theme)
+  const pins = usePins()
+  const todos = useTodos()
+  const calendar = useCalendarEvents()
+  const [calendarSignal, setCalendarSignal] = useState(0)
+  const [now, setNow] = useState(() => new Date())
+  const [user, setUser] = useState<User | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [isEditingFocus, setIsEditingFocus] = useState(false)
+  const [focusEditSession, setFocusEditSession] = useState(0)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setUser(data.session?.user ?? null)
+    })
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  async function handleGoogleSignIn() {
+    setAuthBusy(true)
+    setAuthError(null)
+    try {
+      await signInWithGoogle()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Login Google gagal.'
+      setAuthError(
+        message.includes('Only one web auth flow')
+          ? t.authOneFlow
+          : message.includes('dibatalkan')
+            ? t.authCancelled
+            : message,
+      )
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  async function handleSignOut() {
+    setAuthBusy(true)
+    setAuthError(null)
+    try {
+      await signOut()
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Keluar gagal.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  async function handleFocusSave(value: string) {
+    const next = value.trim()
+    setIsEditingFocus(false)
+    if (next !== todos.focus) {
+      await todos.setFocus(next)
+    }
+  }
+
+  const time = now.toLocaleTimeString(intlTag(locale), {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+  const name = displayName(user)
+  const quote = quoteOfDay(now, 'en')
+  const effectiveLayout: LayoutId = isNarrow ? 'klasik' : settings.settings.layout
+  const todayKeyStr = dateKeyOf(now)
+  const agendaLabel =
+    idHolidays[todayKeyStr] ??
+    calendar.events.find((e) => e.date === todayKeyStr)?.title ??
+    t.noEvents
+
+  return (
+    <LanguageProvider locale={locale}>
+    <main
+      data-layout={effectiveLayout}
+      className="relative grid min-h-screen overflow-hidden bg-neutral-900 text-white"
+      style={{
+        gridTemplateAreas: LAYOUT_AREAS[effectiveLayout],
+        gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+        gridTemplateRows: 'auto minmax(0, 1fr) auto',
+      }}
+    >
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <BackgroundLayer current={background.current} />
+      </div>
+
+      <div
+        style={
+          effectiveLayout === 'fokus'
+            ? { position: 'absolute', top: 20, left: 20, zIndex: 10 }
+            : { gridArea: 'pins' }
+        }
+        className={effectiveLayout === 'fokus' ? 'z-10 min-w-0' : 'z-10 min-w-0 p-5 pr-0 pb-0'}
+      >
+        <PinList
+          pins={pins.pins}
+          forceCompact={effectiveLayout === 'fokus'}
+          onAdd={pins.addPin}
+          onUpdate={pins.updatePin}
+          onRemove={pins.removePin}
+        />
+      </div>
+
+      <div style={{ gridArea: 'topright' }} className="relative z-20 min-w-0 justify-self-end p-5 pb-0">
+        <TopRightBar
+        userEmail={user?.email ?? null}
+        authBusy={authBusy}
+        authError={authError}
+        onSignIn={() => void handleGoogleSignIn()}
+        onSignOut={() => void handleSignOut()}
+        showSearch={settings.settings.showSearch}
+        onToggleSearch={settings.setShowSearch}
+        theme={settings.settings.theme}
+        onThemeChange={settings.setTheme}
+        layout={settings.settings.layout}
+        onLayoutChange={settings.setLayout}
+        language={locale}
+        onLanguageChange={settings.setLanguage}
+        agendaLabel={agendaLabel}
+        onOpenCalendar={() => setCalendarSignal((s) => s + 1)}
+        />
+      </div>
+
+      <div
+        style={{ gridArea: 'center' }}
+        className={`z-10 w-full min-w-0 px-2 ${
+          effectiveLayout === 'poster' ? 'justify-self-start self-end pb-4' : 'justify-self-center self-center'
+        }`}
+      >
+      <section className={`relative w-full max-w-3xl px-6 ${effectiveLayout === 'poster' ? 'mx-0 text-left' : 'mx-auto text-center'}`}>
+        <p className="hero-clock text-shadow-hero leading-none font-medium tabular-nums">{time}</p>
+        <h1 className="hero-greeting text-shadow-soft mt-4 font-medium">
+          <span className="block truncate">
+            {t[greetingKey(now.getHours())]}
+            {name ? `, ${name}` : ''}.
+          </span>
+        </h1>
+        {settings.settings.showSearch ? <SearchBar /> : null}
+
+        <div className="goal-wrap text-shadow-soft mx-auto mt-12 w-full max-w-2xl">
+          {isEditingFocus || !todos.focus ? (
+            <FocusEditor
+              key={todos.focus ? `edit-${focusEditSession}` : 'empty'}
+              initial={todos.focus}
+              placeholder={t.focusPlaceholder}
+              onSave={handleFocusSave}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setFocusEditSession((s) => s + 1)
+                setIsEditingFocus(true)
+              }}
+              className="hero-goal group w-full border-b-2 border-white/40 pb-2 font-light transition hover:border-white/80"
+              title={t.focusPlaceholder}
+            >
+              {todos.focus}
+            </button>
+          )}
+        </div>
+      </section>
+      </div>
+
+      <div style={{ gridArea: 'bottomleft' }} className="relative z-10 flex min-w-0 flex-col items-start justify-end gap-3 p-5 pt-0">
+        <AudioPlayer />
+        <WallpaperControls
+          current={background.current}
+          index={background.index}
+          total={background.total}
+          onPrev={background.prev}
+          onNext={background.next}
+          onShuffle={background.shuffle}
+        />
+      </div>
+
+      <div style={{ gridArea: 'bottomcenter' }} className="relative z-10 hidden min-w-0 self-end pb-5 md:block">
+        <blockquote className="pointer-events-none mx-auto w-full max-w-md px-6 text-center">
+          <p className="text-shadow-soft text-[17px] leading-snug text-white/90 italic">{quote.text}</p>
+          <cite className="text-shadow-soft mt-1.5 block text-[13px] text-white/70 not-italic">— {quote.author}</cite>
+        </blockquote>
+      </div>
+
+      <div
+        style={{ gridArea: 'todo' }}
+        className="relative z-10 flex max-h-full min-w-0 flex-col items-end gap-3 justify-self-end self-end overflow-y-auto p-5 pt-0 pl-0"
+      >
+        <CalendarPanel
+          events={calendar.events}
+          onAdd={calendar.addEvent}
+          onRemove={calendar.removeEvent}
+          openSignal={calendarSignal}
+        />
+        <TodoPanel
+          tasks={todos.tasks}
+          onAdd={todos.addTask}
+          onToggle={todos.toggleTask}
+          onRemove={todos.removeTask}
+        />
+      </div>
+
+    </main>
+    </LanguageProvider>
+  )
+}

@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-system, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Permukaan kaca tunggal yang dipakai bersama semua panel */
+.glass-panel {
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Bayangan teks agar sub-teks tetap terbaca di atas foto terang */
+.text-shadow-hero {
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+
+.text-shadow-soft {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes bg-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bg-fade {
+  animation: bg-fade-in 0.8s ease both;
+}
+
+/* Tipografi hero fluid, diatur per layout */
+.hero-clock {
+  font-size: clamp(4.5rem, 13vw, 150px);
+}
+
+.hero-greeting {
+  font-size: clamp(1.6rem, 3.6vw, 44px);
+}
+
+.hero-goal {
+  font-size: clamp(1.25rem, 2.4vw, 30px);
+}
+
+[data-layout='fokus'] .hero-clock {
+  font-size: clamp(5rem, 16vw, 190px);
+}
+
+[data-layout='fokus'] form[role='search'],
+[data-layout='fokus'] .goal-wrap {
+  max-width: 560px;
+}
+
+[data-layout='poster'] .hero-clock {
+  font-size: clamp(5rem, 12vw, 170px);
+}
+
+[data-layout='poster'] .hero-goal {
+  text-align: left;
+}
+
+.bg-poster-scrim {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+[data-layout='poster'] .bg-poster-scrim {
+  opacity: 1;
+}
+
+[data-layout='poster'] form[role='search'],
+[data-layout='poster'] .goal-wrap {
+  margin-left: 0;
+}
+
+[data-layout='dashboard'] .hero-clock {
+  font-size: clamp(4rem, 9vw, 110px);
+}
+
+[data-layout='dashboard'] .hero-greeting {
+  font-size: clamp(1.4rem, 3vw, 36px);
+}
+
+[data-layout='dashboard'] .todo-list {
+  max-height: 420px;
+}
