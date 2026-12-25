@@ -6,6 +6,7 @@ import { useBackground } from '../lib/useBackground'
 import { usePins } from '../lib/usePins'
 import { useTodos } from '../lib/useTodos'
 import { dateKeyOf, useCalendarEvents } from '../lib/useCalendarEvents'
+import { startSyncEngine } from '../lib/syncEngine'
 import { idHolidays } from '../data/idHolidays'
 import { useSettings, type LayoutId } from '../lib/useSettings'
 import { dictionaries, intlTag, type Messages } from '../lib/i18n'
@@ -91,6 +92,10 @@ export default function NewTab() {
   useEffect(() => {
     document.documentElement.lang = intlTag(locale)
   }, [locale])
+
+  useEffect(() => {
+    startSyncEngine()
+  }, [])
 
   const background = useBackground(settings.settings.theme)
   const pins = usePins()

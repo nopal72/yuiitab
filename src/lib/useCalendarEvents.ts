@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
+import browser from 'webextension-polyfill'
 import { getLocalValue, setLocalValue } from './storage'
 
 const STORAGE_KEY = 'yuiitab.calendar.v1'
@@ -10,10 +11,11 @@ export const calendarEventSchema = z.object({
   title: z.string().min(1),
   time: z.string().optional(),
   createdAt: z.number(),
+  updatedAt: z.number().optional().default(0),
 })
 export type CalendarEvent = z.infer<typeof calendarEventSchema>
 
-const calendarDocSchema = z.object({
+export const calendarDocSchema = z.object({
   version: z.literal(1),
   events: z.array(calendarEventSchema),
 })
@@ -48,6 +50,16 @@ export function useCalendarEvents() {
     }
   }, [])
 
+  // Terima perubahan dari sync engine (device lain) tanpa reload.
+  useEffect(() => {
+    const handler = (changes: Record<string, browser.Storage.StorageChange>) => {
+      const parsed = calendarDocSchema.safeParse(changes[STORAGE_KEY]?.newValue)
+      if (parsed.success) setEvents(sortEvents(parsed.data.events))
+    }
+    browser.storage.onChanged.addListener(handler)
+    return () => browser.storage.onChanged.removeListener(handler)
+  }, [])
+
   const persist = useCallback(async (next: CalendarEvent[]) => {
     const sorted = sortEvents(next)
     setEvents(sorted)
@@ -64,6 +76,7 @@ export function useCalendarEvents() {
         title: trimmed,
         ...(time ? { time } : {}),
         createdAt: Date.now(),
+        updatedAt: Date.now(),
       }
       await persist([...events, event])
     },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
+import browser from 'webextension-polyfill'
 import { getLocalValue, setLocalValue } from './storage'
 
 const STORAGE_KEY = 'yuiitab.today.v1'
@@ -9,10 +10,11 @@ export const taskSchema = z.object({
   title: z.string().min(1),
   done: z.boolean(),
   createdAt: z.number(),
+  updatedAt: z.number().optional().default(0),
 })
 export type Task = z.infer<typeof taskSchema>
 
-const todayDocSchema = z.object({
+export const todayDocSchema = z.object({
   version: z.literal(1),
   date: z.string(),
   focus: z.string(),
@@ -52,11 +54,14 @@ export function useTodos() {
         if (stored.date === todayKey()) {
           setDoc(stored)
         } else {
+          const rolledAt = Date.now()
           const rolled: TodayDoc = {
             version: 1,
             date: todayKey(),
             focus: '',
-            tasks: stored.tasks.filter((t) => !t.done),
+            tasks: stored.tasks
+              .filter((t) => !t.done)
+              .map((t) => ({ ...t, updatedAt: rolledAt })),
           }
           setDoc(rolled)
           await setLocalValue(STORAGE_KEY, rolled)
@@ -73,6 +78,16 @@ export function useTodos() {
     }
   }, [])
 
+  // Terima perubahan dari sync engine (device lain) tanpa reload.
+  useEffect(() => {
+    const handler = (changes: Record<string, browser.Storage.StorageChange>) => {
+      const parsed = todayDocSchema.safeParse(changes[STORAGE_KEY]?.newValue)
+      if (parsed.success) setDoc(parsed.data)
+    }
+    browser.storage.onChanged.addListener(handler)
+    return () => browser.storage.onChanged.removeListener(handler)
+  }, [])
+
   const persist = useCallback(async (next: TodayDoc) => {
     setDoc(next)
     await setLocalValue(STORAGE_KEY, next)
@@ -82,11 +97,13 @@ export function useTodos() {
     async (title: string) => {
       const trimmed = title.trim()
       if (!trimmed) return
+      const now = Date.now()
       const task: Task = {
         id: crypto.randomUUID(),
         title: trimmed,
         done: false,
-        createdAt: Date.now(),
+        createdAt: now,
+        updatedAt: now,
       }
       await persist({ ...doc, tasks: [...doc.tasks, task] })
     },
@@ -97,7 +114,9 @@ export function useTodos() {
     async (id: string) => {
       await persist({
         ...doc,
-        tasks: doc.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
+        tasks: doc.tasks.map((t) =>
+          t.id === id ? { ...t, done: !t.done, updatedAt: Date.now() } : t,
+        ),
       })
     },
     [doc, persist],

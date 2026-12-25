@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
+import browser from 'webextension-polyfill'
 import { getLocalValue, setLocalValue } from './storage'
 
 const STORAGE_KEY = 'yuiitab.pins.v1'
@@ -13,7 +14,7 @@ export const pinSchema = z.object({
 })
 export type Pin = z.infer<typeof pinSchema>
 
-const pinsDocSchema = z.object({
+export const pinsDocSchema = z.object({
   version: z.literal(1),
   pins: z.array(pinSchema),
 })
@@ -73,6 +74,16 @@ export function usePins() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // Terima perubahan dari sync engine (device lain) tanpa reload.
+  useEffect(() => {
+    const handler = (changes: Record<string, browser.Storage.StorageChange>) => {
+      const parsed = pinsDocSchema.safeParse(changes[STORAGE_KEY]?.newValue)
+      if (parsed.success) setPins(parsed.data.pins)
+    }
+    browser.storage.onChanged.addListener(handler)
+    return () => browser.storage.onChanged.removeListener(handler)
   }, [])
 
   const persist = useCallback(async (next: Pin[]) => {
