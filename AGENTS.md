@@ -18,6 +18,7 @@ Target utama: Brave. Bahasa UI: Indonesia. Distribusi: GitHub (bukan Web Store).
 3. Semua data yang dibaca dari storage/network divalidasi dengan `zod` sebelum dipakai.
 4. Permission manifest seminimal mungkin supaya review ringan: `storage`, `identity` (login Google). Host permission hanya domain Supabase project ini.
 5. **Tidak ada remote code**: script/font hanya dari bundle lokal (aturan CSP MV3). Dilarang CDN script, termasuk Google GSI — login Google memakai `chrome.identity.launchWebAuthFlow` membuka alur Supabase OAuth PKCE (`signInWithOAuth` → redirect ke `chromiumapp.org` → `exchangeCodeForSession`).
+   Catatan: `connect-src` di CSP manifest **wajib** memuat semua origin fetch (Supabase, Open-Meteo, BigDataCloud, ipapi, Radio Browser) — ketiadaannya membuat fetch gagal sebagai "Failed to fetch" (pernah mematahkan login & refresh sesi).
 6. **Secrets**: jangan pernah membaca, mencetak, menulis, atau meng-commit isi `.env`, `.secrets/`, Supabase secret key, atau Google client secret. Publishable key Supabase aman di klien karena RLS — yang lain tidak.
 7. Jangan dump isi tabel pribadi ke log/chat; verifikasi schema via Supabase MCP read-only secukupnya.
 8. Ikuti urutan milestone di `docs/MANUAL-CHECKLIST.md`; satu milestone selesai dan terverifikasi sebelum lanjut.
