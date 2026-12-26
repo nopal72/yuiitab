@@ -50,7 +50,7 @@ import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
 import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
 import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
 import { useYoutube } from '../lib/useYoutube'
-import { embedPlaylistUrl, watchUrl, YtApiError } from '../lib/youtube'
+import { embedPlaylistUrl, embedVideoUrl, watchUrl, YtApiError } from '../lib/youtube'
 import { supabase } from '../lib/supabaseClient'
 
 function StationRow({ station }: { station: RadioStation }) {
@@ -319,6 +319,43 @@ export default function AudioPlayer() {
     setYtPlaying(false)
     setYtSelectedId(null)
   }
+
+  // Event player embed (postMessage): lagu selesai -> lanjut lagu berikutnya
+  // yang bisa di-embed; error embed -> tandai lagu itu permanen.
+  useEffect(() => {
+    if (!ytPlaying || !ytSelected) return
+    function onMessage(ev: MessageEvent) {
+      if (!ev.origin.includes('youtube')) return
+      let data: unknown
+      try {
+        data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data
+      } catch {
+        return
+      }
+      if (!data || typeof data !== 'object') return
+      const msg = data as { event?: string; info?: { playerState?: number }; data?: number }
+      const tracks = ytSelected?.tracks
+      if (!tracks || tracks.length === 0) return
+      if (msg.event === 'onStateChange' && msg.info?.playerState === 0) {
+        const next = tracks.findIndex((tr, i) => i > ytIndex && tr.embeddable)
+        if (next >= 0) setYtIndex(next)
+      }
+      if (msg.event === 'onError') {
+        const code =
+          typeof msg.data === 'number' ? msg.data : (msg.info as unknown as number)
+        if (code === 100 || code === 101 || code === 150) {
+          const current = tracks[ytIndex]
+          if (current?.embeddable) {
+            void yt.markEmbeddable(ytSelected.id, current.videoId, false)
+          }
+          const next = tracks.findIndex((tr, i) => i > ytIndex && tr.embeddable)
+          if (next >= 0) setYtIndex(next)
+        }
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [ytPlaying, ytSelected, ytIndex, yt])
 
   const nowPlayingTitle =
     engine.mode === 'radio'
@@ -898,7 +935,14 @@ export default function AudioPlayer() {
                         <>
                           <iframe
                             key={`${ytSelected.id}-${ytIndex}`}
-                            src={embedPlaylistUrl(ytSelected.id, ytIndex, true, window.location.origin)}
+                            src={
+                              ytSelected.tracks && ytSelected.tracks.length > 0
+                                ? embedVideoUrl(
+                                    ytSelected.tracks[ytIndex]?.videoId ?? ytSelected.tracks[0].videoId,
+                                    window.location.origin,
+                                  )
+                                : embedPlaylistUrl(ytSelected.id, ytIndex, true, window.location.origin)
+                            }
                             referrerPolicy="strict-origin-when-cross-origin"
                             title={ytSelected.title}
                             className="aspect-video w-full rounded-xl bg-black"
@@ -924,7 +968,17 @@ export default function AudioPlayer() {
                             <button
                               key={`${track.videoId}-${track.position}`}
                               type="button"
-                              onClick={() => playYt(ytSelected.id, i)}
+                              onClick={() => {
+                                if (track.embeddable) {
+                                  playYt(ytSelected.id, i)
+                                } else {
+                                  window.open(
+                                    watchUrl(ytSelected.id, track.videoId),
+                                    '_blank',
+                                    'noopener',
+                                  )
+                                }
+                              }}
                               className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition ${
                                 ytPlaying && ytIndex === i ? 'bg-white/15' : 'hover:bg-white/10'
                               }`}
@@ -937,14 +991,28 @@ export default function AudioPlayer() {
                                 loading="lazy"
                               />
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium">{track.title}</span>
+                                <span
+                                  className={`block truncate text-sm font-medium ${
+                                    track.embeddable ? '' : 'text-white/50'
+                                  }`}
+                                >
+                                  {track.title}
+                                </span>
                                 <span className="block truncate text-[11px] text-white/55">
-                                  {[track.channelTitle, formatDuration(track.durationSec)]
+                                  {[
+                                    track.channelTitle,
+                                    formatDuration(track.durationSec),
+                                    track.embeddable ? null : t.ytUnavailable,
+                                  ]
                                     .filter(Boolean)
                                     .join(' · ')}
                                 </span>
                               </span>
-                              <Play size={14} className="shrink-0 text-white/50" />
+                              {track.embeddable ? (
+                                <Play size={14} className="shrink-0 text-white/50" />
+                              ) : (
+                                <ExternalLink size={14} className="shrink-0 text-white/50" />
+                              )}
                             </button>
                           ))}
                         </div>

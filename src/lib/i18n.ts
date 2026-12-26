@@ -179,6 +179,7 @@ export interface Messages {
   ytLoadError: string
   ytMyPlaylists: string
   ytEmbedNote: string
+  ytUnavailable: string
 }
 
 const en: Messages = {
@@ -330,6 +331,7 @@ const en: Messages = {
   ytLoadError: 'Could not load that playlist. It may be private or removed.',
   ytMyPlaylists: 'My Playlists',
   ytEmbedNote: 'Plays in the official embedded player. Some videos cannot be embedded.',
+  ytUnavailable: 'Unavailable in embed',
 }
 
 const id: Messages = {
@@ -481,6 +483,7 @@ const id: Messages = {
   ytLoadError: 'Playlist itu tidak bisa dimuat. Mungkin privat atau sudah dihapus.',
   ytMyPlaylists: 'Playlist Saya',
   ytEmbedNote: 'Diputar di pemutar embed resmi. Beberapa video tidak bisa di-embed.',
+  ytUnavailable: 'Tidak bisa di-embed',
 }
 
 const zh: Messages = {
@@ -632,6 +635,7 @@ const zh: Messages = {
   ytLoadError: '无法加载该播放列表。它可能为私密或已被删除。',
   ytMyPlaylists: '我的播放列表',
   ytEmbedNote: '在官方嵌入播放器中播放。某些视频无法嵌入。',
+  ytUnavailable: '无法嵌入',
 }
 
 const ja: Messages = {
@@ -783,6 +787,7 @@ const ja: Messages = {
   ytLoadError: 'そのプレイリストを読み込めませんでした。非公開か削除されている可能性があります。',
   ytMyPlaylists: 'マイ プレイリスト',
   ytEmbedNote: '公式の埋め込みプレーヤーで再生します。一部の動画は埋め込みできません。',
+  ytUnavailable: '埋め込み不可',
 }
 
 const ko: Messages = {
@@ -934,6 +939,7 @@ const ko: Messages = {
   ytLoadError: '해당 재생목록을 불러올 수 없습니다. 비공개이거나 삭제되었을 수 있습니다.',
   ytMyPlaylists: '내 재생목록',
   ytEmbedNote: '공식 임베드 플레이어에서 재생됩니다. 일부 동영상은 임베드할 수 없습니다.',
+  ytUnavailable: '임베드 불가',
 }
 
 const jv: Messages = {
@@ -1085,6 +1091,7 @@ const jv: Messages = {
   ytLoadError: 'Playlist kuwi ora bisa dimuat. Bisa uga privat utawa wis dibusak.',
   ytMyPlaylists: 'Playlist-Ku',
   ytEmbedNote: 'Diputarke ing pamutar embed resmi. Sawetara video ora bisa di-embed.',
+  ytUnavailable: 'Ora bisa di-embed',
 }
 
 const su: Messages = {
@@ -1236,6 +1243,7 @@ const su: Messages = {
   ytLoadError: 'Playlist éta teu tiasa dimuat. Panginten pribadi atanapi parantos dihapus.',
   ytMyPlaylists: 'Playlist Abdi',
   ytEmbedNote: 'Dimaénkeun dina pamuter embed resmi. Sababaraha video teu tiasa di-embed.',
+  ytUnavailable: 'Teu tiasa di-embed',
 }
 
 const ms: Messages = {
@@ -1387,6 +1395,7 @@ const ms: Messages = {
   ytLoadError: 'Senarai main itu tidak dapat dimuatkan. Mungkin peribadi atau telah dipadamkan.',
   ytMyPlaylists: 'Senarai Main Saya',
   ytEmbedNote: 'Dimainkan dalam pemain benam rasmi. Sesetengah video tidak boleh dibenamkan.',
+  ytUnavailable: 'Tidak boleh dibenamkan',
 }
 
 const bbc: Messages = {
@@ -1538,6 +1547,7 @@ const bbc: Messages = {
   ytLoadError: 'Playlist i dang boi dimuat. Mungkin privat manang nunga dipundung.',
   ytMyPlaylists: 'Playlist Ku',
   ytEmbedNote: 'Diputa di pamutar embed resmi. Piga video dang boi di-embed.',
+  ytUnavailable: 'Dang boi di-embed',
 }
 
 const mad: Messages = {
@@ -1689,6 +1699,7 @@ const mad: Messages = {
   ytLoadError: 'Playlist jârèya ta bisa èlakè. Mungkin pribadi otaba ampon èbuang.',
   ytMyPlaylists: 'Playlist Abâin',
   ytEmbedNote: 'Epoter è pemuter embed resmi. Bâdâ video sè ta bisa è-embed.',
+  ytUnavailable: 'Ta bisa è-embed',
 }
 
 const tet: Messages = {
@@ -1840,6 +1851,7 @@ const tet: Messages = {
   ytLoadError: 'La bele tau playlist né. Bele privadu ka apaga ona.',
   ytMyPlaylists: 'Playlist Hau Nian',
   ytEmbedNote: 'Toca iha jogu embed ofisiál. Vídiu balu la bele embed.',
+  ytUnavailable: 'La bele embed',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su, ms, bbc, mad, tet }

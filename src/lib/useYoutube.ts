@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import browser from 'webextension-polyfill'
 import {
   fetchMyPlaylists,
+  fetchPlaylistFeed,
   fetchPlaylistMeta,
   fetchPlaylistTracks,
   loadYtDoc,
@@ -65,17 +66,26 @@ export function useYoutube() {
       if (existing) return existing
       let title = `Playlist ${id.slice(0, 8)}…`
       let itemCount = 0
+      let tracks: SavedPlaylist['tracks'] = null
       if (doc.apiKey) {
         const meta = await fetchPlaylistMeta(id, credential())
         title = meta.title
         itemCount = meta.itemCount
+      } else {
+        // Tanpa API key: judul (dan lagu awal) dari feed Atom resmi YouTube.
+        const feed = await fetchPlaylistFeed(id)
+        if (feed) {
+          title = feed.title
+          tracks = feed.tracks
+          itemCount = feed.tracks.length
+        }
       }
       const saved: SavedPlaylist = {
         id,
         title,
         itemCount,
         addedAt: Date.now(),
-        tracks: null,
+        tracks,
       }
       await persist({ ...doc, playlists: [saved, ...doc.playlists] })
       return saved
@@ -119,7 +129,19 @@ export function useYoutube() {
         ? { accessToken }
         : credential()
       if (!cred.apiKey && !cred.accessToken) {
-        throw new YtApiError('invalid-key', 'API key missing.')
+        const feed = await fetchPlaylistFeed(playlistId)
+        if (!feed || feed.tracks.length === 0) {
+          throw new YtApiError('invalid-key', 'API key missing.')
+        }
+        await persist({
+          ...doc,
+          playlists: doc.playlists.map((p) =>
+            p.id === playlistId
+              ? { ...p, title: feed.title || p.title, tracks: feed.tracks, itemCount: feed.tracks.length }
+              : p,
+          ),
+        })
+        return
       }
       const tracks = await fetchPlaylistTracks(playlistId, cred)
       await persist({
@@ -130,6 +152,26 @@ export function useYoutube() {
       })
     },
     [credential, doc, persist],
+  )
+
+  /** Tandai lagu tidak bisa di-embed (dari event error player) agar tersimpan. */
+  const markEmbeddable = useCallback(
+    async (playlistId: string, videoId: string, embeddable: boolean) => {
+      await persist({
+        ...doc,
+        playlists: doc.playlists.map((p) =>
+          p.id === playlistId && p.tracks
+            ? {
+                ...p,
+                tracks: p.tracks.map((t) =>
+                  t.videoId === videoId ? { ...t, embeddable } : t,
+                ),
+              }
+            : p,
+        ),
+      })
+    },
+    [doc, persist],
   )
 
   const removePlaylist = useCallback(
@@ -147,6 +189,7 @@ export function useYoutube() {
     addPlaylistByInput,
     addMinePlaylists,
     loadTracks,
+    markEmbeddable,
     removePlaylist,
   }
 }

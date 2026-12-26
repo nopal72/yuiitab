@@ -18,6 +18,7 @@ export default defineManifest(({ mode }) => {
     'https://api.bigdatacloud.net/*',
     'https://ipapi.co/*',
     'https://www.youtube-nocookie.com/*',
+    'https://www.youtube.com/*',
   ],
   declarative_net_request: {
     rule_resources: [
@@ -29,7 +30,7 @@ export default defineManifest(({ mode }) => {
     ],
   },
   content_security_policy: {
-    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://www.google.com https://cdn.simpleicons.org https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob: https:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://fdvmlqnoiybckxgrcqvj.supabase.co https://api.open-meteo.com https://api.bigdatacloud.net https://ipapi.co https://*.radio-browser.info https://*.api.radio-browser.info https://youtube.googleapis.com https://www.googleapis.com;",
+    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://www.google.com https://cdn.simpleicons.org https://*.googleusercontent.com https://i.ytimg.com; media-src 'self' blob: https:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://fdvmlqnoiybckxgrcqvj.supabase.co https://api.open-meteo.com https://api.bigdatacloud.net https://ipapi.co https://*.radio-browser.info https://*.api.radio-browser.info https://youtube.googleapis.com https://www.googleapis.com https://www.youtube.com;",
   },
   oauth2: {
     // Diisi dari VITE_GOOGLE_CLIENT_ID saat build (lihat .env.example)

@@ -18,6 +18,7 @@ export const ytTrackSchema = z.object({
   channelTitle: z.string(),
   position: z.number(),
   durationSec: z.number().nullable(),
+  embeddable: z.boolean().default(true),
 })
 export type YtTrack = z.infer<typeof ytTrackSchema>
 
@@ -103,6 +104,24 @@ export function embedPlaylistUrl(
   }
   if (autoplay) params.set('autoplay', '1')
   return `https://www.youtube-nocookie.com/embed?${params.toString()}`
+}
+
+/** URL embed satu video (kontrol antrean di sisi kita, bukan oleh player). */
+export function embedVideoUrl(videoId: string, origin?: string): string {
+  const params = new URLSearchParams({
+    autoplay: '1',
+    rel: '0',
+    enablejsapi: '1',
+  })
+  if (origin) {
+    params.set('origin', origin)
+    try {
+      params.set('widget_referrer', `https://yuiitab.${new URL(origin).host}`)
+    } catch {
+      // abaikan origin tidak valid
+    }
+  }
+  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`
 }
 
 export function watchUrl(playlistId: string, videoId?: string): string {
@@ -211,25 +230,83 @@ export function parseIsoDuration(iso: string): number | null {
   return days * 86400 + hours * 3600 + mins * 60 + secs
 }
 
-async function fetchDurations(
+interface VideoInfo {
+  durationSec: number | null
+  embeddable: boolean
+}
+
+async function fetchVideoInfo(
   videoIds: string[],
   credential: { apiKey?: string; accessToken?: string },
-): Promise<Map<string, number>> {
-  const durations = new Map<string, number>()
+): Promise<Map<string, VideoInfo>> {
+  const infos = new Map<string, VideoInfo>()
   for (let i = 0; i < videoIds.length; i += 50) {
     const chunk = videoIds.slice(i, i + 50)
     const body = await apiGet(
       'videos',
-      { part: 'contentDetails', id: chunk.join(',') },
+      { part: 'contentDetails,status', id: chunk.join(',') },
       credential,
     )
     for (const item of body.items ?? []) {
       const details = (item.contentDetails ?? {}) as Record<string, unknown>
-      const seconds = typeof details.duration === 'string' ? parseIsoDuration(details.duration) : null
-      if (seconds !== null) durations.set(str(item.id), seconds)
+      const status = (item.status ?? {}) as Record<string, unknown>
+      infos.set(str(item.id), {
+        durationSec:
+          typeof details.duration === 'string' ? parseIsoDuration(details.duration) : null,
+        embeddable: status.embeddable !== false,
+      })
     }
   }
-  return durations
+  return infos
+}
+
+/**
+ * Judul & lagu awal playlist dari feed Atom resmi YouTube
+ * (videos.xml?playlist_id=…). Tanpa API key; hanya ±15 entri pertama dan
+ * playlist publik/unlisted. Gagal total -> null, pemanggil memakai fallback.
+ */
+export async function fetchPlaylistFeed(
+  playlistId: string,
+): Promise<{ title: string; tracks: YtTrack[] } | null> {
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`,
+    )
+    if (!res.ok) return null
+    const xml = await res.text()
+    const doc = new DOMParser().parseFromString(xml, 'application/xml')
+    const feedTitle = doc.querySelector(':scope > title')?.textContent?.trim()
+    if (!feedTitle) return null
+    const tracks: YtTrack[] = []
+    doc.querySelectorAll(':scope > entry').forEach((entry, i) => {
+      const videoId = entry.querySelector('videoId')?.textContent?.trim()
+      if (!videoId) return
+      tracks.push({
+        videoId,
+        title: entry.querySelector(':scope > title')?.textContent?.trim() ?? videoId,
+        channelTitle: entry.querySelector(':scope > author > name')?.textContent?.trim() ?? '',
+        position: i,
+        durationSec: null,
+        embeddable: true,
+      })
+    })
+    // Tandai yang tidak boleh di-embed lewat oEmbed resmi (401 = tidak bisa embed).
+    await Promise.all(
+      tracks.map(async (track) => {
+        try {
+          const res = await fetch(
+            `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${track.videoId}`)}&format=json`,
+          )
+          track.embeddable = res.ok
+        } catch {
+          track.embeddable = true
+        }
+      }),
+    )
+    return { title: feedTitle, tracks }
+  } catch {
+    return null
+  }
 }
 
 export async function fetchPlaylistTracks(
@@ -257,15 +334,20 @@ export async function fetchPlaylistTracks(
         channelTitle: str(snippet.channelTitle),
         position: typeof snippet.position === 'number' ? snippet.position : tracks.length,
         durationSec: null,
+        embeddable: true,
       })
     }
     pageToken = body.nextPageToken
   } while (pageToken)
 
   tracks.sort((a, b) => a.position - b.position)
-  const durations = await fetchDurations(
+  const infos = await fetchVideoInfo(
     [...new Set(tracks.map((t) => t.videoId))],
     credential,
-  ).catch(() => new Map<string, number>())
-  return tracks.map((t) => ({ ...t, durationSec: durations.get(t.videoId) ?? null }))
+  ).catch(() => new Map<string, VideoInfo>())
+  return tracks.map((t) => ({
+    ...t,
+    durationSec: infos.get(t.videoId)?.durationSec ?? null,
+    embeddable: infos.get(t.videoId)?.embeddable ?? true,
+  }))
 }
