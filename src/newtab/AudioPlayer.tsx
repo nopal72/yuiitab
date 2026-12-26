@@ -369,11 +369,15 @@ export default function AudioPlayer() {
     const key = `${ytSelected.id}:${ytSelected.tracksFetchedAt ?? 0}`
     if (ytAutoRef.current.has(key)) return
     ytAutoRef.current.add(key)
-    void yt.loadTracks(ytSelected.id).catch((err) => {
-      if (err instanceof YtApiError && err.code === 'quota') setYtError(t.ytQuotaError)
-      else if (err instanceof YtApiError && err.code === 'invalid-key') setYtError(t.ytInvalidKeyError)
-      else setYtError(t.ytLoadError)
-    })
+    setYtBusy(true)
+    void yt
+      .loadTracks(ytSelected.id)
+      .catch((err) => {
+        if (err instanceof YtApiError && err.code === 'quota') setYtError(t.ytQuotaError)
+        else if (err instanceof YtApiError && err.code === 'invalid-key') setYtError(t.ytInvalidKeyError)
+        else setYtError(t.ytLoadError)
+      })
+      .finally(() => setYtBusy(false))
   }, [tab, ytSelected, yt, t])
 
   const nowPlayingTitle =
@@ -816,7 +820,8 @@ export default function AudioPlayer() {
                   }}
                   className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50"
                 >
-                  <Plus size={12} /> {t.ytAdd}
+                  {ytBusy ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}{' '}
+                  {t.ytAdd}
                 </button>
               </div>
 
@@ -860,6 +865,11 @@ export default function AudioPlayer() {
               </div>
               ) : null}
 
+              {ytBusy ? (
+                <p className="mt-2 flex items-center gap-2 text-xs text-white/70" role="status">
+                  <Loader2 size={13} className="animate-spin" /> {t.processingPhoto}
+                </p>
+              ) : null}
               {ytError ? <p className="mt-2 text-xs text-red-300">{ytError}</p> : null}
 
               {yt.playlists.length === 0 ? (
@@ -908,7 +918,11 @@ export default function AudioPlayer() {
                             }}
                             className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
                           >
-                            <RefreshCw size={13} />
+                            {ytBusy ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <RefreshCw size={13} />
+                            )}
                           </button>
                           <a
                             href={watchUrl(playlist.id)}
@@ -1035,7 +1049,12 @@ export default function AudioPlayer() {
                           }}
                           className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-2 text-sm font-medium transition hover:bg-white/20 disabled:opacity-50"
                         >
-                          <RefreshCw size={14} /> {t.rescanFolder}
+                          {ytBusy ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <RefreshCw size={14} />
+                          )}{' '}
+                          {t.rescanFolder}
                         </button>
                       )}
                     </div>
