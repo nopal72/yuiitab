@@ -19,6 +19,8 @@ import SearchBar from './SearchBar'
 import TodoPanel from './TodoPanel'
 import CalendarPanel from './CalendarPanel'
 import TopRightBar from './TopRightBar'
+import Onboarding, { ONBOARDED_KEY } from './Onboarding'
+import browser from 'webextension-polyfill'
 
 function greetingKey(hour: number): keyof Messages {
   if (hour < 4) return 'greetingNight'
@@ -124,6 +126,30 @@ export default function NewTab() {
   const [authError, setAuthError] = useState<string | null>(null)
   const [isEditingFocus, setIsEditingFocus] = useState(false)
   const [focusEditSession, setFocusEditSession] = useState(0)
+  const [showOnboarding, setShowOnboarding] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const raw = (await browser.storage.local
+        .get([ONBOARDED_KEY, 'yuiitab.settings.v1', 'yuiitab.pins.v1'])
+        .catch(() => ({}))) as Record<string, unknown>
+      if (cancelled) return
+      if (raw[ONBOARDED_KEY] === true) return
+      // Pengguna lama (upgrade): sudah punya data → jangan ganggu, tandai selesai.
+      if (raw['yuiitab.settings.v1'] || raw['yuiitab.pins.v1']) {
+        await browser.storage.local.set({ [ONBOARDED_KEY]: true }).catch(() => {})
+        return
+      }
+      setShowOnboarding(true)
+    })()
+    const onDone = () => setShowOnboarding(false)
+    window.addEventListener('yuiitab:onboarded', onDone)
+    return () => {
+      cancelled = true
+      window.removeEventListener('yuiitab:onboarded', onDone)
+    }
+  }, [])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
@@ -252,6 +278,10 @@ export default function NewTab() {
         onLayoutChange={settings.setLayout}
         language={locale}
         onLanguageChange={settings.setLanguage}
+        syncTasksPins={settings.settings.syncTasksPins}
+        onSyncTasksPinsChange={settings.setSyncTasksPins}
+        syncCalendar={settings.settings.syncCalendar}
+        onSyncCalendarChange={settings.setSyncCalendar}
         agendaLabel={agendaLabel}
         onOpenCalendar={() => setCalendarSignal((s) => s + 1)}
         />
@@ -339,6 +369,30 @@ export default function NewTab() {
           onRemove={todos.removeTask}
         />
       </div>
+
+      {showOnboarding ? (
+        <Onboarding
+          theme={settings.settings.theme}
+          onThemeChange={settings.setTheme}
+          language={locale}
+          onLanguageChange={settings.setLanguage}
+          userEmail={user?.email ?? null}
+          authBusy={authBusy}
+          onSignIn={() => void handleGoogleSignIn()}
+          onFinish={async ({ pinUrl, todoTitle }) => {
+            if (pinUrl) {
+              try {
+                await pins.addPin('', pinUrl)
+              } catch {
+                // URL starter tidak valid — abaikan, onboarding tetap selesai.
+              }
+            }
+            if (todoTitle) {
+              await todos.addTask(todoTitle)
+            }
+          }}
+        />
+      ) : null}
 
     </main>
     </LanguageProvider>

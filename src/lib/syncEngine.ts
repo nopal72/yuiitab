@@ -4,6 +4,7 @@ import { getLocalValue, setLocalValue } from './storage'
 import { todayDocSchema, type Task } from './useTodos'
 import { pinsDocSchema, type Pin } from './usePins'
 import { calendarDocSchema, type CalendarEvent } from './useCalendarEvents'
+import { settingsSchema } from './useSettings'
 
 /**
  * M3 — Sinkronisasi Supabase (local-first).
@@ -23,7 +24,8 @@ import { calendarDocSchema, type CalendarEvent } from './useCalendarEvents'
 const TODOS_KEY = 'yuiitab.today.v1'
 const PINS_KEY = 'yuiitab.pins.v1'
 const EVENTS_KEY = 'yuiitab.calendar.v1'
-const WATCHED_KEYS = new Set([TODOS_KEY, PINS_KEY, EVENTS_KEY])
+const SETTINGS_KEY = 'yuiitab.settings.v1'
+const WATCHED_KEYS = new Set([TODOS_KEY, PINS_KEY, EVENTS_KEY, SETTINGS_KEY])
 
 let started = false
 let applyingRemote = false
@@ -267,9 +269,19 @@ export async function syncNow(): Promise<void> {
   syncing = true
   const userId = currentUserId
   try {
-    await syncTodos(userId).catch((e) => console.warn('[YuiiTab sync] todos:', e))
-    await syncPins(userId).catch((e) => console.warn('[YuiiTab sync] pins:', e))
-    await syncEvents(userId).catch((e) => console.warn('[YuiiTab sync] calendar:', e))
+    // Toggle M4 per kategori: kategori yang mati tidak di-pull maupun di-push.
+    // Menyala kembali mengunggah susulan lewat syncNow berikutnya (termasuk
+    // saat toggle diubah — settings ikut dipantau di bawah).
+    const settings = await getLocalValue(SETTINGS_KEY, settingsSchema).catch(() => null)
+    const syncTasksPins = settings?.syncTasksPins ?? true
+    const syncCalendar = settings?.syncCalendar ?? false
+    if (syncTasksPins) {
+      await syncTodos(userId).catch((e) => console.warn('[YuiiTab sync] todos:', e))
+      await syncPins(userId).catch((e) => console.warn('[YuiiTab sync] pins:', e))
+    }
+    if (syncCalendar) {
+      await syncEvents(userId).catch((e) => console.warn('[YuiiTab sync] calendar:', e))
+    }
   } finally {
     syncing = false
     if (queued) {

@@ -17,7 +17,9 @@ import {
   Settings as SettingsIcon,
   Star,
   Sun,
+  Download,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import browser from 'webextension-polyfill'
 import { themes, type ThemeId } from '../data/themes'
@@ -28,6 +30,14 @@ import { selectBackgroundPhoto } from '../lib/useBackground'
 import { useWeather, weatherIconKind } from '../lib/useWeather'
 import type { LayoutId } from '../lib/useSettings'
 import { LOCALES, fmt, useLanguage, type LocaleId } from '../lib/i18n'
+import {
+  applyBackup,
+  buildBackup,
+  clearLocalData,
+  downloadBackup,
+  parseBackupFile,
+  type BackupData,
+} from '../lib/backup'
 
 const LAYOUT_OPTIONS: Array<{ id: LayoutId; nameKey: 'layoutClassic' | 'layoutFocus' | 'layoutDashboard' | 'layoutPoster'; descKey: 'layoutClassicDesc' | 'layoutFocusDesc' | 'layoutDashboardDesc' | 'layoutPosterDesc' }> = [
   { id: 'klasik', nameKey: 'layoutClassic', descKey: 'layoutClassicDesc' },
@@ -87,6 +97,10 @@ interface TopRightBarProps {
   onLayoutChange: (layout: LayoutId) => void
   language: LocaleId
   onLanguageChange: (language: LocaleId) => void
+  syncTasksPins: boolean
+  onSyncTasksPinsChange: (value: boolean) => void
+  syncCalendar: boolean
+  onSyncCalendarChange: (value: boolean) => void
   agendaLabel: string
   onOpenCalendar: () => void
 }
@@ -129,6 +143,10 @@ export default function TopRightBar({
   onLayoutChange,
   language,
   onLanguageChange,
+  syncTasksPins,
+  onSyncTasksPinsChange,
+  syncCalendar,
+  onSyncCalendarChange,
   agendaLabel,
   onOpenCalendar,
 }: TopRightBarProps) {
@@ -140,6 +158,32 @@ export default function TopRightBar({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const backupInputRef = useRef<HTMLInputElement>(null)
+  const [pendingBackup, setPendingBackup] = useState<BackupData | null>(null)
+  const [backupError, setBackupError] = useState<string | null>(null)
+  const [confirmReplace, setConfirmReplace] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [storageLabel, setStorageLabel] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!settingsOpen) return
+    let cancelled = false
+    navigator.storage
+      .estimate()
+      .then((est) => {
+        if (cancelled) return
+        const usage = est.usage ?? 0
+        const label =
+          usage >= 1024 * 1024
+            ? `${(usage / (1024 * 1024)).toFixed(1)} MB`
+            : `${Math.max(1, Math.round(usage / 1024))} KB`
+        setStorageLabel(label)
+      })
+      .catch(() => setStorageLabel(null))
+    return () => {
+      cancelled = true
+    }
+  }, [settingsOpen])
 
   useEffect(() => {
     if (!settingsOpen) return
@@ -509,6 +553,138 @@ export default function TopRightBar({
                 className="h-4 w-4 accent-emerald-400"
               />
             </label>
+          </div>
+
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <p className="text-xs tracking-wide text-white/60 uppercase">{tr.dataPrivacy}</p>
+
+            <label className="mt-2.5 flex cursor-pointer items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-sm text-white/90">
+                <Cloud size={14} /> {tr.syncTasksPins}
+              </span>
+              <input
+                type="checkbox"
+                checked={syncTasksPins}
+                onChange={(e) => void onSyncTasksPinsChange(e.target.checked)}
+                className="h-4 w-4 accent-emerald-400"
+              />
+            </label>
+            <label className="mt-2 flex cursor-pointer items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-sm text-white/90">
+                <CalendarDays size={14} /> {tr.syncCalendar}
+              </span>
+              <input
+                type="checkbox"
+                checked={syncCalendar}
+                onChange={(e) => void onSyncCalendarChange(e.target.checked)}
+                className="h-4 w-4 accent-emerald-400"
+              />
+            </label>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void buildBackup().then(downloadBackup)}
+                className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold transition hover:bg-white/25"
+              >
+                <Download size={13} /> {tr.exportData}
+              </button>
+              <button
+                type="button"
+                onClick={() => backupInputRef.current?.click()}
+                className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold transition hover:bg-white/25"
+              >
+                <Upload size={13} /> {tr.importData}
+              </button>
+              <input
+                ref={backupInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (!file) return
+                  setBackupError(null)
+                  setConfirmReplace(false)
+                  void parseBackupFile(file)
+                    .then(setPendingBackup)
+                    .catch((err) =>
+                      setBackupError(err instanceof Error ? err.message : 'Import gagal.'),
+                    )
+                }}
+              />
+            </div>
+
+            {pendingBackup ? (
+              <div className="mt-2.5 rounded-xl bg-white/5 px-3 py-2.5">
+                <p className="text-xs text-white/70">
+                  {pendingBackup.todos.tasks.length} · {pendingBackup.pins.pins.length} ·{' '}
+                  {pendingBackup.calendarEvents.events.length}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void applyBackup(pendingBackup, 'merge').then(() =>
+                        window.location.reload(),
+                      )
+                    }
+                    className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-100"
+                  >
+                    {tr.importMerge}
+                  </button>
+                  {confirmReplace ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void applyBackup(pendingBackup, 'replace').then(() =>
+                          window.location.reload(),
+                        )
+                      }
+                      className="rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-400"
+                    >
+                      {tr.clearConfirm} {tr.importReplace}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReplace(true)}
+                      className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold transition hover:bg-red-500/40"
+                    >
+                      {tr.importReplace}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null}
+            {backupError ? <p className="mt-2 text-xs text-red-300">{backupError}</p> : null}
+
+            {storageLabel ? (
+              <p className="mt-3 text-xs text-white/55">
+                {tr.storageUsage}: {storageLabel}
+              </p>
+            ) : null}
+
+            <div className="mt-2.5">
+              {confirmClear ? (
+                <button
+                  type="button"
+                  onClick={() => void clearLocalData().then(() => window.location.reload())}
+                  className="rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-400"
+                >
+                  {tr.clearConfirm} {tr.clearLocalData}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-red-200 transition hover:bg-red-500/30"
+                >
+                  <Trash2 size={13} /> {tr.clearLocalData}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="mt-3 border-t border-white/10 pt-3">

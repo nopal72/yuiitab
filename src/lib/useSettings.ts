@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod'
+import browser from 'webextension-polyfill'
 import { getLocalValue, setLocalValue } from './storage'
 import { detectLocale, type LocaleId } from './i18n'
 import type { ThemeId } from '../data/themes'
@@ -31,17 +32,35 @@ const settingsV3Schema = z.object({
   layout: z.enum(['klasik', 'fokus', 'dashboard', 'poster']),
 })
 
-const settingsSchema = z.object({
+const settingsV4Schema = z.object({
   version: z.literal(4),
   showSearch: z.boolean(),
   theme: themeEnum,
   layout: z.enum(['klasik', 'fokus', 'dashboard', 'poster']),
   language: localeEnum,
 })
+
+export const settingsSchema = z.object({
+  version: z.literal(5),
+  showSearch: z.boolean(),
+  theme: themeEnum,
+  layout: z.enum(['klasik', 'fokus', 'dashboard', 'poster']),
+  language: localeEnum,
+  syncTasksPins: z.boolean(),
+  syncCalendar: z.boolean(),
+})
 export type Settings = z.infer<typeof settingsSchema>
 
-function defaultSettings(): Settings {
-  return { version: 4, showSearch: true, theme: 'alam', layout: 'klasik', language: detectLocale() }
+export function defaultSettings(): Settings {
+  return {
+    version: 5,
+    showSearch: true,
+    theme: 'alam',
+    layout: 'klasik',
+    language: detectLocale(),
+    syncTasksPins: true,
+    syncCalendar: false,
+  }
 }
 
 function cachedSettings(): Settings | null {
@@ -69,15 +88,29 @@ export function useSettings() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const v4 = await getLocalValue(STORAGE_KEY, settingsSchema).catch(() => null)
+      const v5 = await getLocalValue(STORAGE_KEY, settingsSchema).catch(() => null)
+      if (!cancelled && v5) {
+        setSettings(v5)
+        writeCache(v5)
+        return
+      }
+      const v4 = await getLocalValue(STORAGE_KEY, settingsV4Schema).catch(() => null)
       if (!cancelled && v4) {
-        setSettings(v4)
-        writeCache(v4)
+        const migrated: Settings = { ...v4, version: 5, syncTasksPins: true, syncCalendar: false }
+        setSettings(migrated)
+        writeCache(migrated)
+        await setLocalValue(STORAGE_KEY, migrated)
         return
       }
       const v3 = await getLocalValue(STORAGE_KEY, settingsV3Schema).catch(() => null)
       if (!cancelled && v3) {
-        const migrated: Settings = { ...v3, version: 4, language: detectLocale() }
+        const migrated: Settings = {
+          ...v3,
+          version: 5,
+          language: detectLocale(),
+          syncTasksPins: true,
+          syncCalendar: false,
+        }
         setSettings(migrated)
         writeCache(migrated)
         await setLocalValue(STORAGE_KEY, migrated)
@@ -85,7 +118,14 @@ export function useSettings() {
       }
       const v2 = await getLocalValue(STORAGE_KEY, settingsV2Schema).catch(() => null)
       if (!cancelled && v2) {
-        const migrated: Settings = { ...v2, version: 4, layout: 'klasik', language: detectLocale() }
+        const migrated: Settings = {
+          ...v2,
+          version: 5,
+          layout: 'klasik',
+          language: detectLocale(),
+          syncTasksPins: true,
+          syncCalendar: false,
+        }
         setSettings(migrated)
         writeCache(migrated)
         await setLocalValue(STORAGE_KEY, migrated)
@@ -94,11 +134,13 @@ export function useSettings() {
       const v1 = await getLocalValue(STORAGE_KEY, settingsV1Schema).catch(() => null)
       if (!cancelled && v1) {
         const migrated: Settings = {
-          version: 4,
+          version: 5,
           showSearch: v1.showSearch,
           theme: 'alam',
           layout: 'klasik',
           language: detectLocale(),
+          syncTasksPins: true,
+          syncCalendar: false,
         }
         setSettings(migrated)
         writeCache(migrated)
@@ -108,6 +150,19 @@ export function useSettings() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // Terima perubahan dari impor backup / konteks lain.
+  useEffect(() => {
+    const handler = (changes: Record<string, browser.Storage.StorageChange>) => {
+      const parsed = settingsSchema.safeParse(changes[STORAGE_KEY]?.newValue)
+      if (parsed.success) {
+        setSettings(parsed.data)
+        writeCache(parsed.data)
+      }
+    }
+    browser.storage.onChanged.addListener(handler)
+    return () => browser.storage.onChanged.removeListener(handler)
   }, [])
 
   const persist = useCallback(async (next: Settings) => {
@@ -144,5 +199,27 @@ export function useSettings() {
     [persist, settings],
   )
 
-  return { settings, setShowSearch, setTheme, setLayout, setLanguage }
+  const setSyncTasksPins = useCallback(
+    async (syncTasksPins: boolean) => {
+      await persist({ ...settings, syncTasksPins })
+    },
+    [persist, settings],
+  )
+
+  const setSyncCalendar = useCallback(
+    async (syncCalendar: boolean) => {
+      await persist({ ...settings, syncCalendar })
+    },
+    [persist, settings],
+  )
+
+  return {
+    settings,
+    setShowSearch,
+    setTheme,
+    setLayout,
+    setLanguage,
+    setSyncTasksPins,
+    setSyncCalendar,
+  }
 }

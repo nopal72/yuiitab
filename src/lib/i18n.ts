@@ -138,6 +138,28 @@ export interface Messages {
   removeFolder: string
   musicPermissionDenied: string
   musicLocalOnly: string
+  onboardingWelcome: string
+  onboardingLanguage: string
+  onboardingTheme: string
+  onboardingLoginTitle: string
+  onboardingLoginDesc: string
+  onboardingStartTitle: string
+  onboardingPinPlaceholder: string
+  onboardingTodoPlaceholder: string
+  onboardingSkip: string
+  onboardingBack: string
+  onboardingNext: string
+  onboardingFinish: string
+  dataPrivacy: string
+  exportData: string
+  importData: string
+  importMerge: string
+  importReplace: string
+  clearLocalData: string
+  clearConfirm: string
+  storageUsage: string
+  syncTasksPins: string
+  syncCalendar: string
 }
 
 const en: Messages = {
@@ -253,6 +275,28 @@ const en: Messages = {
   removeFolder: 'Remove folder',
   musicPermissionDenied: 'Folder permission denied. Allow access to play music.',
   musicLocalOnly: '{count} songs · only on this device',
+  onboardingWelcome: 'Welcome to YuiiTab',
+  onboardingLanguage: 'Language',
+  onboardingTheme: 'Background Theme',
+  onboardingLoginTitle: 'Sign in (optional)',
+  onboardingLoginDesc: 'Sign in with Google to sync tasks, pins and events across devices. You can skip this.',
+  onboardingStartTitle: 'Start here',
+  onboardingPinPlaceholder: 'Add your first link (optional)',
+  onboardingTodoPlaceholder: 'Add your first task (optional)',
+  onboardingSkip: 'Skip for now',
+  onboardingBack: 'Back',
+  onboardingNext: 'Next',
+  onboardingFinish: 'Get Started',
+  dataPrivacy: 'Data & Privacy',
+  exportData: 'Export Data',
+  importData: 'Import Data',
+  importMerge: 'Merge',
+  importReplace: 'Replace All',
+  clearLocalData: 'Clear Local Data',
+  clearConfirm: 'Clear everything?',
+  storageUsage: 'Local storage',
+  syncTasksPins: 'Sync Tasks & Pins',
+  syncCalendar: 'Sync Calendar',
 }
 
 const id: Messages = {
@@ -368,6 +412,28 @@ const id: Messages = {
   removeFolder: 'Hapus folder',
   musicPermissionDenied: 'Izin folder ditolak. Izinkan akses untuk memutar musik.',
   musicLocalOnly: '{count} lagu · hanya di perangkat ini',
+  onboardingWelcome: 'Selamat datang di YuiiTab',
+  onboardingLanguage: 'Bahasa',
+  onboardingTheme: 'Tema Latar',
+  onboardingLoginTitle: 'Masuk (Opsional)',
+  onboardingLoginDesc: 'Masuk dengan Google untuk menyinkronkan tugas, pin, dan kegiatanmu antar-device. Bisa dilewati.',
+  onboardingStartTitle: 'Mulai dari Sini',
+  onboardingPinPlaceholder: 'Tambah tautan pertamamu (opsional)',
+  onboardingTodoPlaceholder: 'Tambah tugas pertamamu (opsional)',
+  onboardingSkip: 'Lewati dulu',
+  onboardingBack: 'Kembali',
+  onboardingNext: 'Lanjut',
+  onboardingFinish: 'Mulai',
+  dataPrivacy: 'Data & Privasi',
+  exportData: 'Ekspor Data',
+  importData: 'Impor Data',
+  importMerge: 'Gabung',
+  importReplace: 'Ganti Semua',
+  clearLocalData: 'Hapus Data Lokal',
+  clearConfirm: 'Hapus semuanya?',
+  storageUsage: 'Penyimpanan lokal',
+  syncTasksPins: 'Sinkron Tugas & Pin',
+  syncCalendar: 'Sinkron Kalender',
 }
 
 const zh: Messages = {
@@ -483,6 +549,28 @@ const zh: Messages = {
   removeFolder: '移除文件夹',
   musicPermissionDenied: '文件夹权限被拒绝。请允许访问以播放音乐。',
   musicLocalOnly: '{count} 首歌曲 · 仅保存在本设备',
+  onboardingWelcome: '欢迎来到 YuiiTab',
+  onboardingLanguage: '语言',
+  onboardingTheme: '背景主题',
+  onboardingLoginTitle: '登录（可选）',
+  onboardingLoginDesc: '使用 Google 登录可在不同设备间同步任务、链接和活动。也可以跳过。',
+  onboardingStartTitle: '从这里开始',
+  onboardingPinPlaceholder: '添加你的第一个链接（可选）',
+  onboardingTodoPlaceholder: '添加你的第一个任务（可选）',
+  onboardingSkip: '先跳过',
+  onboardingBack: '返回',
+  onboardingNext: '下一步',
+  onboardingFinish: '开始使用',
+  dataPrivacy: '数据与隐私',
+  exportData: '导出数据',
+  importData: '导入数据',
+  importMerge: '合并',
+  importReplace: '全部替换',
+  clearLocalData: '清除本地数据',
+  clearConfirm: '确定清除全部吗？',
+  storageUsage: '本地存储',
+  syncTasksPins: '同步任务与链接',
+  syncCalendar: '同步日历',
 }
 
 const ja: Messages = {
@@ -598,6 +686,28 @@ const ja: Messages = {
   removeFolder: 'フォルダを削除',
   musicPermissionDenied: 'フォルダの権限が拒否されました。再生するにはアクセスを許可してください。',
   musicLocalOnly: '{count} 曲 · このデバイスのみ',
+  onboardingWelcome: 'YuiiTab へようこそ',
+  onboardingLanguage: '言語',
+  onboardingTheme: '背景テーマ',
+  onboardingLoginTitle: 'ログイン（任意）',
+  onboardingLoginDesc: 'Google でログインすると、タスク・リンク・予定がデバイス間で同期されます。スキップもできます。',
+  onboardingStartTitle: 'ここから始める',
+  onboardingPinPlaceholder: '最初のリンクを追加（任意）',
+  onboardingTodoPlaceholder: '最初のタスクを追加（任意）',
+  onboardingSkip: 'あとで',
+  onboardingBack: '戻る',
+  onboardingNext: '次へ',
+  onboardingFinish: '始める',
+  dataPrivacy: 'データとプライバシー',
+  exportData: 'データをエクスポート',
+  importData: 'データをインポート',
+  importMerge: 'マージ',
+  importReplace: 'すべて置換',
+  clearLocalData: 'ローカルデータを削除',
+  clearConfirm: 'すべて削除しますか？',
+  storageUsage: 'ローカルストレージ',
+  syncTasksPins: 'タスクとリンクを同期',
+  syncCalendar: 'カレンダーを同期',
 }
 
 const ko: Messages = {
@@ -713,6 +823,28 @@ const ko: Messages = {
   removeFolder: '폴더 제거',
   musicPermissionDenied: '폴더 권한이 거부되었습니다. 재생하려면 접근을 허용하세요.',
   musicLocalOnly: '{count}곡 · 이 기기에만 저장',
+  onboardingWelcome: 'YuiiTab에 오신 것을 환영합니다',
+  onboardingLanguage: '언어',
+  onboardingTheme: '배경 테마',
+  onboardingLoginTitle: '로그인 (선택 사항)',
+  onboardingLoginDesc: 'Google로 로그인하면 기기 간에 작업, 링크, 일정을 동기화할 수 있어요. 건너뛸 수도 있습니다.',
+  onboardingStartTitle: '여기서 시작하세요',
+  onboardingPinPlaceholder: '첫 링크 추가 (선택 사항)',
+  onboardingTodoPlaceholder: '첫 작업 추가 (선택 사항)',
+  onboardingSkip: '나중에 하기',
+  onboardingBack: '뒤로',
+  onboardingNext: '다음',
+  onboardingFinish: '시작하기',
+  dataPrivacy: '데이터 및 개인정보',
+  exportData: '데이터 내보내기',
+  importData: '데이터 가져오기',
+  importMerge: '병합',
+  importReplace: '모두 교체',
+  clearLocalData: '로컬 데이터 지우기',
+  clearConfirm: '모두 지우시겠어요?',
+  storageUsage: '로컬 저장소',
+  syncTasksPins: '작업 및 링크 동기화',
+  syncCalendar: '캘린더 동기화',
 }
 
 const jv: Messages = {
@@ -828,6 +960,28 @@ const jv: Messages = {
   removeFolder: 'Busak folder',
   musicPermissionDenied: 'Ijin folder ditolak. Idinana akses kanggo muter musik.',
   musicLocalOnly: '{count} lagu · mung ing piranti iki',
+  onboardingWelcome: 'Sugeng rawuh ing YuiiTab',
+  onboardingLanguage: 'Basa',
+  onboardingTheme: 'Tema Latar',
+  onboardingLoginTitle: 'Mlebu (Opsional)',
+  onboardingLoginDesc: 'Mlebu nganggo Google kanggo nyinkronake tugas, pranala, lan kegiatanmu antar piranti. Bisa dilewati.',
+  onboardingStartTitle: 'Miwiti ing Kene',
+  onboardingPinPlaceholder: 'Tambah pranala kapisanmu (opsional)',
+  onboardingTodoPlaceholder: 'Tambah tugas kapisanmu (opsional)',
+  onboardingSkip: 'Lewati dhisik',
+  onboardingBack: 'Bali',
+  onboardingNext: 'Sabanjure',
+  onboardingFinish: 'Miwiti',
+  dataPrivacy: 'Data & Privasi',
+  exportData: 'Ekspor Data',
+  importData: 'Impor Data',
+  importMerge: 'Gabung',
+  importReplace: 'Ganti Kabeh',
+  clearLocalData: 'Busak Data Lokal',
+  clearConfirm: 'Busak kabeh?',
+  storageUsage: 'Panyimpenan lokal',
+  syncTasksPins: 'Sinkron Tugas & Pranala',
+  syncCalendar: 'Sinkron Kalender',
 }
 
 const su: Messages = {
@@ -943,6 +1097,28 @@ const su: Messages = {
   removeFolder: 'Hapus folder',
   musicPermissionDenied: 'Idin folder ditolak. Idinkeun aksés pikeun muter musik.',
   musicLocalOnly: '{count} lagu · ngan di alat ieu',
+  onboardingWelcome: 'Wilujeng sumping di YuiiTab',
+  onboardingLanguage: 'Basa',
+  onboardingTheme: 'Tema Latar',
+  onboardingLoginTitle: 'Asup (Opsional)',
+  onboardingLoginDesc: 'Asup maké Google pikeun nyingkronkeun tugas, tumbu, jeung kagiatan anjeun antar alat. Tiasa dilewatkeun.',
+  onboardingStartTitle: 'Mimitian ti Dieu',
+  onboardingPinPlaceholder: 'Tambah tumbu kahiji anjeun (opsional)',
+  onboardingTodoPlaceholder: 'Tambah tugas kahiji anjeun (opsional)',
+  onboardingSkip: 'Lewatkeun heula',
+  onboardingBack: 'Balik',
+  onboardingNext: 'Salajengna',
+  onboardingFinish: 'Mimitian',
+  dataPrivacy: 'Data & Privasi',
+  exportData: 'Ekspor Data',
+  importData: 'Impor Data',
+  importMerge: 'Gabung',
+  importReplace: 'Ganti Sadayana',
+  clearLocalData: 'Hapus Data Lokal',
+  clearConfirm: 'Hapus sadayana?',
+  storageUsage: 'Panyimpenan lokal',
+  syncTasksPins: 'Singkron Tugas & Tumbu',
+  syncCalendar: 'Singkron Kalénder',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su }
