@@ -3,10 +3,11 @@ import { getLocalValue, setLocalValue } from './storage'
 
 /**
  * YouTube via jalur RESMI saja:
- * - YouTube Data API v3 (API key pengguna sendiri / BYOK, atau OAuth
- *   provider_token Supabase untuk playlist sendiri) untuk metadata.
+ * - Playlist dari tempelan link/ID pengguna; metadata dari YouTube Data
+ *   API v3 dengan API key pengguna sendiri (BYOK), atau judul & lagu awal
+ *   dari feed Atom resmi YouTube tanpa key.
  * - Pemutaran lewat embed youtube-nocookie resmi di komponen UI.
- * Tidak ada scraping, ekstraksi stream, atau klien tidak resmi.
+ * Tidak ada scraping, ekstraksi stream, OAuth YouTube, atau klien tidak resmi.
  */
 
 const API_BASE = 'https://youtube.googleapis.com/youtube/v3'
@@ -209,15 +210,6 @@ export async function fetchPlaylistMeta(
   const first = body.items?.[0]
   if (!first) throw new YtApiError('not-found', 'Playlist not found.')
   return toMeta(first)
-}
-
-export async function fetchMyPlaylists(accessToken: string): Promise<PlaylistMeta[]> {
-  const body = await apiGet(
-    'playlists',
-    { part: 'snippet,contentDetails', mine: 'true', maxResults: '50' },
-    { accessToken },
-  )
-  return (body.items ?? []).map(toMeta)
 }
 
 export function parseIsoDuration(iso: string): number | null {

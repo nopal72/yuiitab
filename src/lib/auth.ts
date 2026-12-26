@@ -17,7 +17,7 @@ import { supabase, isSupabaseConfigured } from './supabaseClient'
  * - Supabase Auth URL Configuration, Additional Redirect URLs:
  *   https://<extension-id>.chromiumapp.org/**
  */
-export async function signInWithGoogle(extraScopes?: string): Promise<void> {
+export async function signInWithGoogle(): Promise<void> {
   if (!isSupabaseConfigured) {
     throw new Error('Supabase belum dikonfigurasi (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY kosong di .env).')
   }
@@ -29,9 +29,6 @@ export async function signInWithGoogle(extraScopes?: string): Promise<void> {
     options: {
       redirectTo,
       skipBrowserRedirect: true,
-      ...(extraScopes
-        ? { scopes: extraScopes, queryParams: { access_type: 'offline', prompt: 'consent' } }
-        : {}),
     },
   })
   if (error) {
@@ -70,11 +67,6 @@ export async function signInWithGoogle(extraScopes?: string): Promise<void> {
       'Login selesai di Google, tetapi sesi Supabase tidak terbentuk. Detailnya ada di Console (F12) dengan prefix [YuiiTab auth].',
     )
   }
-}
-
-/** Minta ulang login Google DENGAN scope baca YouTube (untuk "Playlist Saya"). */
-export async function connectYouTube(): Promise<void> {
-  await signInWithGoogle('https://www.googleapis.com/auth/youtube.readonly')
 }
 
 export async function signOut(): Promise<void> {

@@ -177,12 +177,8 @@ export interface Messages {
   ytQuotaError: string
   ytInvalidKeyError: string
   ytLoadError: string
-  ytMyPlaylists: string
   ytEmbedNote: string
   ytUnavailable: string
-  ytSignInFirst: string
-  ytScopeError: string
-  ytConnectYouTube: string
 }
 
 const en: Messages = {
@@ -332,12 +328,8 @@ const en: Messages = {
   ytQuotaError: 'YouTube API quota for today is used up. It resets at midnight Pacific Time.',
   ytInvalidKeyError: 'That API key was not accepted. Check it in Google Cloud Console.',
   ytLoadError: 'Could not load that playlist. It may be private or removed.',
-  ytMyPlaylists: 'My Playlists',
   ytEmbedNote: 'Plays in the official embedded player. Some videos cannot be embedded.',
   ytUnavailable: 'Unavailable in embed',
-  ytSignInFirst: 'Sign in with Google first to load your playlists.',
-  ytScopeError: 'Your Google login does not include YouTube access yet. Connect YouTube to grant read-only access to your playlists.',
-  ytConnectYouTube: 'Connect YouTube',
 }
 
 const id: Messages = {
@@ -487,12 +479,8 @@ const id: Messages = {
   ytQuotaError: 'Kuota API YouTube hari ini habis. Tereset tengah malam waktu Pasifik.',
   ytInvalidKeyError: 'API key itu tidak diterima. Periksa di Google Cloud Console.',
   ytLoadError: 'Playlist itu tidak bisa dimuat. Mungkin privat atau sudah dihapus.',
-  ytMyPlaylists: 'Playlist Saya',
   ytEmbedNote: 'Diputar di pemutar embed resmi. Beberapa video tidak bisa di-embed.',
   ytUnavailable: 'Tidak bisa di-embed',
-  ytSignInFirst: 'Masuk dengan Google terlebih dahulu untuk memuat playlist-mu.',
-  ytScopeError: 'Login Google-mu belum memiliki akses YouTube. Hubungkan YouTube untuk memberikan akses baca playlist.',
-  ytConnectYouTube: 'Hubungkan YouTube',
 }
 
 const zh: Messages = {
@@ -642,12 +630,8 @@ const zh: Messages = {
   ytQuotaError: '今日 YouTube API 配额已用完，将于太平洋时间午夜重置。',
   ytInvalidKeyError: '该 API 密钥不被接受。请在 Google Cloud Console 中检查。',
   ytLoadError: '无法加载该播放列表。它可能为私密或已被删除。',
-  ytMyPlaylists: '我的播放列表',
   ytEmbedNote: '在官方嵌入播放器中播放。某些视频无法嵌入。',
   ytUnavailable: '无法嵌入',
-  ytSignInFirst: '请先使用 Google 登录以加载你的播放列表。',
-  ytScopeError: '你的 Google 登录尚不包含 YouTube 权限。连接 YouTube 以授予只读播放列表访问权限。',
-  ytConnectYouTube: '连接 YouTube',
 }
 
 const ja: Messages = {
@@ -797,12 +781,8 @@ const ja: Messages = {
   ytQuotaError: '今日の YouTube API クォータを使い果たしました。太平洋時間の午前0時にリセットされます。',
   ytInvalidKeyError: 'その API キーは受け付けられませんでした。Google Cloud Console でご確認ください。',
   ytLoadError: 'そのプレイリストを読み込めませんでした。非公開か削除されている可能性があります。',
-  ytMyPlaylists: 'マイ プレイリスト',
   ytEmbedNote: '公式の埋め込みプレーヤーで再生します。一部の動画は埋め込みできません。',
   ytUnavailable: '埋め込み不可',
-  ytSignInFirst: 'プレイリストを読み込むには、まず Google でサインインしてください。',
-  ytScopeError: 'Google ログインに YouTube へのアクセス権がまだ含まれていません。YouTube を接続してプレイリストへの読み取り専用アクセスを許可してください。',
-  ytConnectYouTube: 'YouTube を接続',
 }
 
 const ko: Messages = {
@@ -952,12 +932,8 @@ const ko: Messages = {
   ytQuotaError: '오늘의 YouTube API 할당량이 소진되었습니다. 태평양 시간 자정에 초기화됩니다.',
   ytInvalidKeyError: '해당 API 키가 허용되지 않았습니다. Google Cloud Console에서 확인하세요.',
   ytLoadError: '해당 재생목록을 불러올 수 없습니다. 비공개이거나 삭제되었을 수 있습니다.',
-  ytMyPlaylists: '내 재생목록',
   ytEmbedNote: '공식 임베드 플레이어에서 재생됩니다. 일부 동영상은 임베드할 수 없습니다.',
   ytUnavailable: '임베드 불가',
-  ytSignInFirst: '재생목록을 불러오려면 먼저 Google로 로그인하세요.',
-  ytScopeError: 'Google 로그인에 아직 YouTube 액세스 권한이 없습니다. YouTube를 연결하여 재생목록 읽기 전용 액세스를 허용하세요.',
-  ytConnectYouTube: 'YouTube 연결',
 }
 
 const jv: Messages = {
@@ -1107,12 +1083,8 @@ const jv: Messages = {
   ytQuotaError: 'Kuota API YouTube dina iki wis entek. Reset tengah wengi wektu Pasifik.',
   ytInvalidKeyError: 'API key kuwi ora ditampa. Priksa ing Google Cloud Console.',
   ytLoadError: 'Playlist kuwi ora bisa dimuat. Bisa uga privat utawa wis dibusak.',
-  ytMyPlaylists: 'Playlist-Ku',
   ytEmbedNote: 'Diputarke ing pamutar embed resmi. Sawetara video ora bisa di-embed.',
   ytUnavailable: 'Ora bisa di-embed',
-  ytSignInFirst: 'Mlebu karo Google dhisik kanggo ngemot playlist-mu.',
-  ytScopeError: 'Login Google-mu durung duwe akses YouTube. Sambungna YouTube kanggo menehi akses maca playlist.',
-  ytConnectYouTube: 'Sambungna YouTube',
 }
 
 const su: Messages = {
@@ -1262,12 +1234,8 @@ const su: Messages = {
   ytQuotaError: 'Kuota API YouTube dinten ieu parantos béak. Reset tengah peuting waktos Pasifik.',
   ytInvalidKeyError: 'Konci API éta henteu ditampi. Pariksa di Google Cloud Console.',
   ytLoadError: 'Playlist éta teu tiasa dimuat. Panginten pribadi atanapi parantos dihapus.',
-  ytMyPlaylists: 'Playlist Abdi',
   ytEmbedNote: 'Dimaénkeun dina pamuter embed resmi. Sababaraha video teu tiasa di-embed.',
   ytUnavailable: 'Teu tiasa di-embed',
-  ytSignInFirst: 'Asup ku Google heula pikeun muka playlist anjeun.',
-  ytScopeError: 'Login Google anjeun can gaduh aksés YouTube. Sambungkeun YouTube pikeun masihan aksés maca playlist.',
-  ytConnectYouTube: 'Sambungkeun YouTube',
 }
 
 const ms: Messages = {
@@ -1417,12 +1385,8 @@ const ms: Messages = {
   ytQuotaError: 'Kuota API YouTube hari ini telah habis. Direset tengah malam Waktu Pasifik.',
   ytInvalidKeyError: 'Kunci API itu tidak diterima. Semak di Google Cloud Console.',
   ytLoadError: 'Senarai main itu tidak dapat dimuatkan. Mungkin peribadi atau telah dipadamkan.',
-  ytMyPlaylists: 'Senarai Main Saya',
   ytEmbedNote: 'Dimainkan dalam pemain benam rasmi. Sesetengah video tidak boleh dibenamkan.',
   ytUnavailable: 'Tidak boleh dibenamkan',
-  ytSignInFirst: 'Log masuk dengan Google dahulu untuk memuatkan senarai main anda.',
-  ytScopeError: 'Log masuk Google anda belum mempunyai akses YouTube. Sambungkan YouTube untuk memberikan akses baca sahaja kepada senarai main anda.',
-  ytConnectYouTube: 'Sambungkan YouTube',
 }
 
 const bbc: Messages = {
@@ -1572,12 +1536,8 @@ const bbc: Messages = {
   ytQuotaError: 'Kuota API YouTube sadari on habis be. Mareset satonga borngin Waktu Pasifik.',
   ytInvalidKeyError: 'API key i dang tarjaloi. Periksa di Google Cloud Console.',
   ytLoadError: 'Playlist i dang boi dimuat. Mungkin privat manang nunga dipundung.',
-  ytMyPlaylists: 'Playlist Ku',
   ytEmbedNote: 'Diputa di pamutar embed resmi. Piga video dang boi di-embed.',
   ytUnavailable: 'Dang boi di-embed',
-  ytSignInFirst: 'Masok ma Google jolo laho memuat playlist-mu.',
-  ytScopeError: 'Login Google-mu dang adong akses YouTube depe. Sambunghon YouTube laho mangalehon akses maningkir playlist.',
-  ytConnectYouTube: 'Sambunghon YouTube',
 }
 
 const mad: Messages = {
@@ -1727,12 +1687,8 @@ const mad: Messages = {
   ytQuotaError: 'Kuota API YouTube are rèya ampon abit. Èreset tengah malem bâkto Pasifik.',
   ytInvalidKeyError: 'Konci API jârèya ètak narèma. Parèksa è Google Cloud Console.',
   ytLoadError: 'Playlist jârèya ta bisa èlakè. Mungkin pribadi otaba ampon èbuang.',
-  ytMyPlaylists: 'Playlist Abâin',
   ytEmbedNote: 'Epoter è pemuter embed resmi. Bâdâ video sè ta bisa è-embed.',
   ytUnavailable: 'Ta bisa è-embed',
-  ytSignInFirst: 'Masuk kalaban Google lamba kaangghuy ngalakè playlist abâin.',
-  ytScopeError: 'Login Google abâin ghiik ta apropriy akses YouTube. Sambung YouTube kaangghuy aberri akses baca playlist.',
-  ytConnectYouTube: 'Sambung YouTube',
 }
 
 const tet: Messages = {
@@ -1882,12 +1838,8 @@ const tet: Messages = {
   ytQuotaError: 'Kuota API YouTube ohin loron hotu ona. Reset meiudia loron tempu Pasífiku.',
   ytInvalidKeyError: 'Xave API né la simu. Verifica iha Google Cloud Console.',
   ytLoadError: 'La bele tau playlist né. Bele privadu ka apaga ona.',
-  ytMyPlaylists: 'Playlist Hau Nian',
   ytEmbedNote: 'Toca iha jogu embed ofisiál. Vídiu balu la bele embed.',
   ytUnavailable: 'La bele embed',
-  ytSignInFirst: 'Tama ho Google uluk atu tau playlist sira.',
-  ytScopeError: 'Tama Google la simu asesu ba YouTube seidauk. Liga YouTube atu fo asesu lee ba playlist sira.',
-  ytConnectYouTube: 'Liga YouTube',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su, ms, bbc, mad, tet }

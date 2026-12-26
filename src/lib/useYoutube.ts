@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import browser from 'webextension-polyfill'
 import {
-  fetchMyPlaylists,
   fetchPlaylistFeed,
   fetchPlaylistMeta,
   fetchPlaylistTracks,
@@ -93,42 +92,11 @@ export function useYoutube() {
     [credential, doc, persist],
   )
 
-  /** Tambah playlist dari hasil "Playlist Saya" (OAuth). */
-  const addMinePlaylists = useCallback(
-    async (accessToken: string): Promise<number> => {
-      const metas = await fetchMyPlaylists(accessToken)
-      const byId = new Map(doc.playlists.map((p) => [p.id, p]))
-      let added = 0
-      for (const meta of metas) {
-        if (!byId.has(meta.id)) {
-          byId.set(meta.id, {
-            id: meta.id,
-            title: meta.title,
-            itemCount: meta.itemCount,
-            addedAt: Date.now(),
-            tracks: null,
-          })
-          added++
-        }
-      }
-      if (added > 0) {
-        await persist({
-          ...doc,
-          playlists: [...byId.values()].sort((a, b) => b.addedAt - a.addedAt),
-        })
-      }
-      return added
-    },
-    [doc, persist],
-  )
-
-  /** Ambil/segarkan daftar lagu sebuah playlist (API key atau access token). */
+  /** Ambil/segarkan daftar lagu sebuah playlist (API key, atau feed resmi tanpa key). */
   const loadTracks = useCallback(
-    async (playlistId: string, accessToken?: string): Promise<void> => {
-      const cred: { apiKey?: string; accessToken?: string } = accessToken
-        ? { accessToken }
-        : credential()
-      if (!cred.apiKey && !cred.accessToken) {
+    async (playlistId: string): Promise<void> => {
+      const cred: { apiKey?: string } = credential()
+      if (!cred.apiKey) {
         const feed = await fetchPlaylistFeed(playlistId)
         if (!feed || feed.tracks.length === 0) {
           throw new YtApiError('invalid-key', 'API key missing.')
@@ -187,7 +155,6 @@ export function useYoutube() {
     loaded,
     setApiKey,
     addPlaylistByInput,
-    addMinePlaylists,
     loadTracks,
     markEmbeddable,
     removePlaylist,

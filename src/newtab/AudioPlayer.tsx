@@ -7,7 +7,6 @@ import {
   Disc3,
   ExternalLink,
   FolderOpen,
-  ListMusic,
   Loader2,
   Music2,
   Pause,
@@ -51,8 +50,6 @@ import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusi
 import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
 import { useYoutube } from '../lib/useYoutube'
 import { embedPlaylistUrl, embedVideoUrl, watchUrl, YtApiError } from '../lib/youtube'
-import { supabase } from '../lib/supabaseClient'
-import { connectYouTube } from '../lib/auth'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -206,7 +203,6 @@ export default function AudioPlayer() {
   const [ytError, setYtError] = useState<string | null>(null)
   const [ytIndex, setYtIndex] = useState(0)
   const [showYtKey, setShowYtKey] = useState(false)
-  const [ytNeedsScope, setYtNeedsScope] = useState(false)
   const [stations, setStations] = useState<RadioStation[]>([])
   const [stationsLoading, setStationsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -844,74 +840,7 @@ export default function AudioPlayer() {
               </div>
               ) : null}
 
-              <button
-                type="button"
-                disabled={ytBusy}
-                onClick={() => {
-                  setYtBusy(true)
-                  setYtError(null)
-                  setYtNeedsScope(false)
-                  void (async () => {
-                    const { data } = await supabase.auth.getSession()
-                    if (!data.session) {
-                      setYtError(t.ytSignInFirst)
-                      return
-                    }
-                    const token = data.session.provider_token
-                    if (!token) {
-                      setYtError(t.ytScopeError)
-                      setYtNeedsScope(true)
-                      return
-                    }
-                    try {
-                      await yt.addMinePlaylists(token)
-                    } catch (err) {
-                      if (err instanceof YtApiError && err.code === 'forbidden') {
-                        // Token ada, tapi scope youtube.readonly belum diberikan.
-                        setYtError(t.ytScopeError)
-                        setYtNeedsScope(true)
-                      } else {
-                        setYtError(ytErrorText(err))
-                      }
-                    }
-                  })()
-                    .catch((err) => setYtError(ytErrorText(err)))
-                    .finally(() => setYtBusy(false))
-                }}
-                className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-2 text-sm font-medium transition hover:bg-white/20 disabled:opacity-50"
-              >
-                <ListMusic size={15} /> {t.ytMyPlaylists}
-              </button>
-
-              {ytError ? (
-                <div className="mt-2">
-                  <p className="text-xs text-red-300">{ytError}</p>
-                  {ytNeedsScope ? (
-                    <button
-                      type="button"
-                      disabled={ytBusy}
-                      onClick={() => {
-                        setYtBusy(true)
-                        setYtError(null)
-                        void connectYouTube()
-                          .then(async () => {
-                            const { data } = await supabase.auth.getSession()
-                            const token = data.session?.provider_token
-                            if (token) await yt.addMinePlaylists(token)
-                            setYtNeedsScope(false)
-                          })
-                          .catch((err) =>
-                            setYtError(err instanceof Error ? err.message : t.ytLoadError),
-                          )
-                          .finally(() => setYtBusy(false))
-                      }}
-                      className="mt-1.5 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50"
-                    >
-                      <ListMusic size={12} /> {t.ytConnectYouTube}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
+              {ytError ? <p className="mt-2 text-xs text-red-300">{ytError}</p> : null}
 
               {yt.playlists.length === 0 ? (
                 <p className="mt-3 px-2 py-3 text-sm text-white/60">{t.ytEmpty}</p>
@@ -1074,20 +1003,15 @@ export default function AudioPlayer() {
                             </button>
                           ))}
                         </div>
-                      ) : yt.apiKey ? (
+                      ) : (
                         <button
                           type="button"
                           disabled={ytBusy}
                           onClick={() => {
                             setYtBusy(true)
                             setYtError(null)
-                            void (async () => {
-                              const { data } = await supabase.auth.getSession()
-                              await yt.loadTracks(
-                                ytSelected.id,
-                                data.session?.provider_token ?? undefined,
-                              )
-                            })()
+                            void yt
+                              .loadTracks(ytSelected.id)
                               .catch((err) => setYtError(ytErrorText(err)))
                               .finally(() => setYtBusy(false))
                           }}
@@ -1095,8 +1019,6 @@ export default function AudioPlayer() {
                         >
                           <RefreshCw size={14} /> {t.rescanFolder}
                         </button>
-                      ) : (
-                        <p className="mt-2 text-[11px] leading-relaxed text-white/45">{t.ytNeedKey}</p>
                       )}
                     </div>
                   ) : null}
