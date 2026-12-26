@@ -1,26 +1,52 @@
 import { useSyncExternalStore } from 'react'
+import { z } from 'zod'
+import { EQ_BANDS, EQ_PRESETS, FLAT_GAINS, type EqPresetId } from './eqPresets'
 import type { RadioStation } from './radioStations'
+import { getLocalValue, setLocalValue } from './storage'
 
 export type NoiseLayer = 'rain' | 'ocean' | 'forest' | 'cafe'
 export type NoiseLevels = Record<NoiseLayer, number>
 
+export interface LocalPlaying {
+  id: string
+  title: string
+  artist: string
+  coverUrl: string | null
+}
+
+export interface LocalQueueEntry extends LocalPlaying {
+  blob: Blob
+}
+
 export interface AudioEngineState {
-  mode: 'radio' | 'noise' | null
+  mode: 'radio' | 'noise' | 'local' | null
   playing: boolean
   loading: boolean
   station: RadioStation | null
+  track: LocalPlaying | null
+  shuffle: boolean
   volume: number
   noise: NoiseLevels
+  eq: { presetId: EqPresetId; bands: number[] }
   error: string | null
 }
+
+const EQ_KEY = 'yuiitab.eq.v1'
+const eqSchema = z.object({
+  presetId: z.string(),
+  bands: z.array(z.number()).length(5),
+})
 
 const initialState: AudioEngineState = {
   mode: null,
   playing: false,
   loading: false,
   station: null,
+  track: null,
+  shuffle: false,
   volume: 0.8,
   noise: { rain: 0, ocean: 0, forest: 0, cafe: 0 },
+  eq: { presetId: 'flat', bands: [...FLAT_GAINS] },
   error: null,
 }
 
@@ -61,13 +87,63 @@ export function setPlaylist(stations: RadioStation[]): void {
   playlist = stations
 }
 
-// ── Radio (<audio> element, tidak dilewatkan WebAudio agar tidak bisu) ──
+// ── EQ ──
 
-let audioEl: HTMLAudioElement | null = null
+let eqLoaded = false
+
+export async function loadPersistedEQ(): Promise<void> {
+  if (eqLoaded) return
+  eqLoaded = true
+  try {
+    const doc = await getLocalValue(EQ_KEY, eqSchema)
+    if (doc) {
+      setState({ eq: { presetId: doc.presetId as EqPresetId, bands: doc.bands } })
+      applyEQ()
+    }
+  } catch {
+    // Abaikan — default Flat tetap dipakai.
+  }
+}
+
+function persistEQ(): void {
+  void setLocalValue(EQ_KEY, state.eq).catch(() => {})
+}
+
+function applyEQ(): void {
+  if (!graph) return
+  const g = graph
+  g.filters.forEach((filter, i) => {
+    filter.gain.setTargetAtTime(state.eq.bands[i] ?? 0, g.ctx.currentTime, 0.05)
+  })
+}
+
+export function setEQPreset(presetId: EqPresetId): void {
+  const preset = EQ_PRESETS.find((p) => p.id === presetId)
+  if (!preset) return
+  setState({ eq: { presetId, bands: [...preset.gains] } })
+  applyEQ()
+  persistEQ()
+}
+
+export function setEQBand(index: number, db: number): void {
+  const bands = [...state.eq.bands]
+  bands[index] = Math.max(-9, Math.min(9, db))
+  setState({ eq: { presetId: 'custom', bands } })
+  applyEQ()
+  persistEQ()
+}
+
+export function setShuffle(value: boolean): void {
+  setState({ shuffle: value })
+}
+
+// ── Radio (<audio> element terpisah, bypass WebAudio) ──
+
+let radioEl: HTMLAudioElement | null = null
 let fadeTimer: number | null = null
 
-function ensureAudio(): HTMLAudioElement {
-  if (audioEl) return audioEl
+function ensureRadioEl(): HTMLAudioElement {
+  if (radioEl) return radioEl
   const el = new Audio()
   el.preload = 'none'
   el.addEventListener('playing', () => {
@@ -81,22 +157,16 @@ function ensureAudio(): HTMLAudioElement {
   })
   el.addEventListener('error', () => {
     if (state.mode !== 'radio' || !state.station) return
-    const advanced = playNextRadioStation()
-    if (!advanced) {
+    if (!playNextRadioStation()) {
       setState({ playing: false, loading: false, error: 'Stream radio ini tidak tersedia. Coba stasiun lain.' })
     }
   })
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => void resumePlayback())
-    navigator.mediaSession.setActionHandler('pause', () => void pausePlayback())
-    navigator.mediaSession.setActionHandler('nexttrack', () => playNextRadioStation())
-  }
-  audioEl = el
+  radioEl = el
   return el
 }
 
 function fadeRadioVolume(to: number, durationMs = 600): Promise<void> {
-  const el = ensureAudio()
+  const el = ensureRadioEl()
   if (fadeTimer !== null) window.clearInterval(fadeTimer)
   const from = el.volume
   const steps = Math.max(1, Math.round(durationMs / 100))
@@ -115,14 +185,15 @@ function fadeRadioVolume(to: number, durationMs = 600): Promise<void> {
 }
 
 export async function playStation(station: RadioStation): Promise<void> {
-  stopNoiseGraph()
-  const el = ensureAudio()
+  silenceNoiseLayers()
+  if (localEl) localEl.pause()
+  const el = ensureRadioEl()
   if (fadeTimer !== null) {
     window.clearInterval(fadeTimer)
     fadeTimer = null
   }
   el.volume = state.volume
-  setState({ mode: 'radio', station, playing: false, loading: true, error: null })
+  setState({ mode: 'radio', station, track: null, playing: false, loading: true, error: null })
   el.src = station.streamUrl
   try {
     await el.play()
@@ -142,19 +213,46 @@ export function playNextRadioStation(): boolean {
   return true
 }
 
-// ── Noise generatif (WebAudio) ──
+// ── Grafik WebAudio bersama: noise + file lokal -> EQ -> limiter -> master ──
 
-interface NoiseGraph {
+interface Graph {
   ctx: AudioContext
   master: GainNode
+  eqInput: GainNode
+  filters: BiquadFilterNode[]
   layerGains: Record<NoiseLayer, GainNode>
-  forestFilter: BiquadFilterNode
-  babbleGain: GainNode
   intervals: number[]
   thunderTimer: number | null
 }
 
-let noiseGraph: NoiseGraph | null = null
+let graph: Graph | null = null
+let localEl: HTMLAudioElement | null = null
+let localObjectUrl: string | null = null
+let localQueue: LocalQueueEntry[] = []
+
+function ensureLocalEl(): HTMLAudioElement {
+  if (localEl) return localEl
+  const el = new Audio()
+  el.preload = 'auto'
+  el.addEventListener('playing', () => {
+    if (state.mode === 'local') setState({ playing: true, loading: false, error: null })
+  })
+  el.addEventListener('waiting', () => {
+    if (state.mode === 'local') setState({ loading: true })
+  })
+  el.addEventListener('pause', () => {
+    if (state.mode === 'local') setState({ playing: false, loading: false })
+  })
+  el.addEventListener('ended', () => {
+    if (state.mode === 'local') playNextLocal()
+  })
+  el.addEventListener('error', () => {
+    if (state.mode !== 'local') return
+    setState({ playing: false, loading: false, error: 'Gagal memutar berkas audio ini.' })
+  })
+  localEl = el
+  return el
+}
 
 function makeNoiseBuffer(ctx: AudioContext, kind: 'white' | 'pink' | 'brown'): AudioBuffer {
   const length = ctx.sampleRate * 4
@@ -193,10 +291,10 @@ function loopSource(ctx: AudioContext, buffer: AudioBuffer): AudioBufferSourceNo
   return src
 }
 
-function scheduleThunder(graph: NoiseGraph): void {
+function scheduleThunder(g: Graph): void {
   const delay = 9000 + Math.random() * 19000
-  graph.thunderTimer = window.setTimeout(() => {
-    const { ctx, master } = graph
+  g.thunderTimer = window.setTimeout(() => {
+    const { ctx } = g
     const rainLevel = state.noise.rain
     if (ctx.state === 'running' && rainLevel > 0.05 && state.mode === 'noise') {
       const src = loopSource(ctx, makeNoiseBuffer(ctx, 'brown'))
@@ -208,28 +306,51 @@ function scheduleThunder(graph: NoiseGraph): void {
       gain.gain.setValueAtTime(0, now)
       gain.gain.linearRampToValueAtTime(0.9 * rainLevel, now + 0.08)
       gain.gain.exponentialRampToValueAtTime(0.001, now + 2.8)
-      src.connect(filter).connect(gain).connect(master)
+      src.connect(filter).connect(gain).connect(g.eqInput)
       src.start()
       src.stop(now + 3)
     }
-    if (noiseGraph === graph) scheduleThunder(graph)
+    if (graph === g) scheduleThunder(g)
   }, delay)
 }
 
-function ensureNoiseGraph(): NoiseGraph {
-  if (noiseGraph) return noiseGraph
+function ensureGraph(): Graph {
+  if (graph) return graph
   const ctx = new AudioContext()
   const master = ctx.createGain()
   master.gain.value = state.volume
   master.connect(ctx.destination)
 
+  const compressor = ctx.createDynamicsCompressor()
+  compressor.threshold.value = -3
+  compressor.knee.value = 20
+  compressor.ratio.value = 12
+  compressor.attack.value = 0.003
+  compressor.release.value = 0.25
+  compressor.connect(master)
+
+  const filters = EQ_BANDS.map((band, i) => {
+    const filter = ctx.createBiquadFilter()
+    filter.type = band.type
+    filter.frequency.value = band.freq
+    filter.Q.value = band.q
+    filter.gain.value = state.eq.bands[i] ?? 0
+    return filter
+  })
+  const eqInput = ctx.createGain()
+  let tail: AudioNode = eqInput
+  for (const filter of filters) {
+    tail.connect(filter)
+    tail = filter
+  }
+  tail.connect(compressor)
+
   const makeLayer = (): GainNode => {
     const gain = ctx.createGain()
     gain.gain.value = 0
-    gain.connect(master)
+    gain.connect(eqInput)
     return gain
   }
-
   const layerGains: Record<NoiseLayer, GainNode> = {
     rain: makeLayer(),
     ocean: makeLayer(),
@@ -237,12 +358,12 @@ function ensureNoiseGraph(): NoiseGraph {
     cafe: makeLayer(),
   }
 
-  // Hujan: pink noise low-pass + patter band-pass
+  // Hujan
   const rainLow = ctx.createBiquadFilter()
   rainLow.type = 'lowpass'
   rainLow.frequency.value = 750
   const rainSrc1 = loopSource(ctx, makeNoiseBuffer(ctx, 'pink'))
-  rainSrc1.connect(rainLow)
+  rainSrc1.connect(rainLow).connect(layerGains.rain)
   rainSrc1.start()
   const rainBand = ctx.createBiquadFilter()
   rainBand.type = 'bandpass'
@@ -254,7 +375,7 @@ function ensureNoiseGraph(): NoiseGraph {
   rainSrc2.connect(rainBand).connect(rainPatterGain).connect(layerGains.rain)
   rainSrc2.start()
 
-  // Ombak: brown noise low-pass + LFO laut
+  // Ombak + LFO
   const oceanFilter = ctx.createBiquadFilter()
   oceanFilter.type = 'lowpass'
   oceanFilter.frequency.value = 480
@@ -269,7 +390,7 @@ function ensureNoiseGraph(): NoiseGraph {
   lfo.connect(lfoDepth).connect(layerGains.ocean.gain)
   lfo.start()
 
-  // Hutan: pink noise band-pass yang berubah acak perlahan
+  // Hutan
   const forestFilter = ctx.createBiquadFilter()
   forestFilter.type = 'bandpass'
   forestFilter.frequency.value = 850
@@ -278,7 +399,7 @@ function ensureNoiseGraph(): NoiseGraph {
   forestSrc.connect(forestFilter).connect(layerGains.forest)
   forestSrc.start()
 
-  // Kafe: brown noise + babble band-pass dengan burst acak
+  // Kafe + babble
   const cafeFilter = ctx.createBiquadFilter()
   cafeFilter.type = 'lowpass'
   cafeFilter.frequency.value = 900
@@ -298,94 +419,156 @@ function ensureNoiseGraph(): NoiseGraph {
   const intervals: number[] = []
   intervals.push(
     window.setInterval(() => {
-      if (state.noise.forest > 0) {
+      if (state.mode === 'noise' && state.noise.forest > 0) {
         forestFilter.frequency.setTargetAtTime(600 + Math.random() * 600, ctx.currentTime, 1.2)
       }
     }, 2200),
   )
   intervals.push(
     window.setInterval(() => {
-      const level = state.noise.cafe
+      const level = state.mode === 'noise' ? state.noise.cafe : 0
       const target = level > 0 ? Math.random() * 0.4 * level : 0
       babbleGain.gain.setTargetAtTime(target, ctx.currentTime, 0.35)
     }, 800),
   )
 
-  noiseGraph = { ctx, master, layerGains, forestFilter, babbleGain, intervals, thunderTimer: null }
-  scheduleThunder(noiseGraph)
-  return noiseGraph
+  // File lokal: elemen audio khusus yang selalu lewat rantai EQ.
+  const mediaSource = ctx.createMediaElementSource(ensureLocalEl())
+  mediaSource.connect(eqInput)
+
+  graph = { ctx, master, eqInput, filters, layerGains, intervals, thunderTimer: null }
+  scheduleThunder(graph)
+  return graph
 }
 
-function applyNoiseLevels() {
-  if (!noiseGraph) return
-  const { ctx, layerGains } = noiseGraph
+function silenceNoiseLayers(): void {
+  if (!graph) return
+  for (const layer of Object.values(graph.layerGains)) {
+    layer.gain.setTargetAtTime(0, graph.ctx.currentTime, 0.15)
+  }
+}
+
+function applyNoiseLevels(): void {
+  if (!graph) return
+  const g = graph
   ;(Object.keys(state.noise) as NoiseLayer[]).forEach((layer) => {
-    layerGains[layer].gain.setTargetAtTime(state.noise[layer] * 0.55, ctx.currentTime, 0.4)
+    g.layerGains[layer].gain.setTargetAtTime(state.noise[layer] * 0.55, g.ctx.currentTime, 0.4)
   })
 }
 
-function stopNoiseGraph() {
-  if (!noiseGraph) return
-  const graph = noiseGraph
-  noiseGraph = null
-  for (const id of graph.intervals) window.clearInterval(id)
-  if (graph.thunderTimer !== null) window.clearTimeout(graph.thunderTimer)
-  void graph.ctx.suspend()
-}
-
 export async function startNoise(levels?: Partial<NoiseLevels>): Promise<void> {
-  if (audioEl) audioEl.pause()
-  const graph = ensureNoiseGraph()
+  if (radioEl) radioEl.pause()
+  if (localEl) localEl.pause()
+  const g = ensureGraph()
   const noise = { ...state.noise, ...(levels ?? {}) }
-  if (Object.values(noise).every((v) => v <= 0)) {
-    noise.rain = 0.65
-  }
-  setState({ mode: 'noise', station: null, playing: true, loading: false, error: null, noise })
-  graph.master.gain.setTargetAtTime(state.volume, graph.ctx.currentTime, 0.2)
-  await graph.ctx.resume()
+  if (Object.values(noise).every((v) => v <= 0)) noise.rain = 0.65
+  setState({ mode: 'noise', station: null, track: null, playing: true, loading: false, error: null, noise })
+  g.master.gain.setTargetAtTime(state.volume, g.ctx.currentTime, 0.2)
+  await g.ctx.resume()
   applyNoiseLevels()
 }
 
 export function setNoiseLevel(layer: NoiseLayer, value: number): void {
   const noise = { ...state.noise, [layer]: Math.max(0, Math.min(1, value)) }
   setState({ noise, error: null })
-  if (noiseGraph && state.mode === 'noise') {
-    applyNoiseLevels()
+  if (graph && state.mode === 'noise') applyNoiseLevels()
+}
+
+// ── File lokal ──
+
+export async function playLocalTrack(entry: LocalQueueEntry, queue: LocalQueueEntry[]): Promise<void> {
+  if (radioEl) radioEl.pause()
+  const g = ensureGraph()
+  silenceNoiseLayers()
+  localQueue = queue
+  const el = ensureLocalEl()
+  if (localObjectUrl) URL.revokeObjectURL(localObjectUrl)
+  localObjectUrl = URL.createObjectURL(entry.blob)
+  el.src = localObjectUrl
+  el.volume = 1
+  g.master.gain.setTargetAtTime(state.volume, g.ctx.currentTime, 0.1)
+  setState({
+    mode: 'local',
+    station: null,
+    track: { id: entry.id, title: entry.title, artist: entry.artist, coverUrl: entry.coverUrl },
+    playing: false,
+    loading: true,
+    error: null,
+  })
+  try {
+    await g.ctx.resume()
+    await el.play()
+  } catch {
+    setState({ playing: false, loading: false, error: 'Gagal memutar berkas audio ini.' })
   }
+}
+
+export function playNextLocal(): boolean {
+  if (localQueue.length === 0) return false
+  const currentId = state.track?.id
+  const idx = localQueue.findIndex((t) => t.id === currentId)
+  let nextIdx: number
+  if (state.shuffle && localQueue.length > 1) {
+    do {
+      nextIdx = Math.floor(Math.random() * localQueue.length)
+    } while (nextIdx === idx)
+  } else {
+    nextIdx = (idx + 1) % localQueue.length
+  }
+  void playLocalTrack(localQueue[nextIdx], localQueue)
+  return true
 }
 
 // ── Kontrol umum ──
 
 export async function pausePlayback(): Promise<void> {
-  if (state.mode === 'radio' && audioEl) {
+  if (state.mode === 'radio' && radioEl) {
     await fadeRadioVolume(0, 500)
-    audioEl.pause()
-    audioEl.volume = state.volume
+    radioEl.pause()
+    radioEl.volume = state.volume
     setState({ playing: false, loading: false })
-  } else if (state.mode === 'noise' && noiseGraph) {
-    const { ctx, master } = noiseGraph
+  } else if (state.mode === 'noise' && graph) {
+    const { ctx, master } = graph
     master.gain.setTargetAtTime(0, ctx.currentTime, 0.25)
     window.setTimeout(() => {
       void ctx.suspend()
     }, 700)
     setState({ playing: false })
+  } else if (state.mode === 'local' && graph && localEl) {
+    const { ctx, master } = graph
+    const el = localEl
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.15)
+    setState({ playing: false })
+    window.setTimeout(() => {
+      el.pause()
+      master.gain.setTargetAtTime(state.volume, ctx.currentTime, 0.1)
+    }, 650)
   }
 }
 
 export async function resumePlayback(): Promise<void> {
-  if (state.mode === 'radio' && audioEl) {
-    audioEl.volume = state.volume
+  if (state.mode === 'radio' && radioEl) {
+    radioEl.volume = state.volume
     try {
-      await audioEl.play()
+      await radioEl.play()
       setState({ playing: true, error: null })
     } catch {
       setState({ error: 'Gagal melanjutkan radio. Coba stasiun lain.' })
     }
-  } else if (state.mode === 'noise' && noiseGraph) {
-    noiseGraph.master.gain.setTargetAtTime(state.volume, noiseGraph.ctx.currentTime, 0.2)
-    await noiseGraph.ctx.resume()
+  } else if (state.mode === 'noise' && graph) {
+    graph.master.gain.setTargetAtTime(state.volume, graph.ctx.currentTime, 0.2)
+    await graph.ctx.resume()
     applyNoiseLevels()
     setState({ playing: true, error: null })
+  } else if (state.mode === 'local' && graph && localEl) {
+    graph.master.gain.setTargetAtTime(state.volume, graph.ctx.currentTime, 0.15)
+    try {
+      await graph.ctx.resume()
+      await localEl.play()
+      setState({ playing: true, error: null })
+    } catch {
+      setState({ error: 'Gagal melanjutkan pemutaran.' })
+    }
   }
 }
 
@@ -401,9 +584,9 @@ export async function togglePlayback(): Promise<void> {
 
 /** Untuk timer fokus: lanjutkan audio terakhir, atau mulai soundscape default. */
 export async function resumeOrStartDefault(): Promise<void> {
-  if (state.mode && state.station) {
+  if (state.mode === 'local' || state.mode === 'noise') {
     await resumePlayback()
-  } else if (state.mode === 'noise') {
+  } else if (state.mode === 'radio' && state.station) {
     await resumePlayback()
   } else {
     await startNoise({ rain: 0.65, ocean: 0, forest: 0, cafe: 0.35 })
@@ -411,17 +594,19 @@ export async function resumeOrStartDefault(): Promise<void> {
 }
 
 export function stopAll(): void {
-  if (audioEl) audioEl.pause()
-  stopNoiseGraph()
-  setState({ mode: null, playing: false, loading: false, station: null, error: null })
+  if (radioEl) radioEl.pause()
+  if (localEl) localEl.pause()
+  silenceNoiseLayers()
+  if (graph) void graph.ctx.suspend()
+  setState({ mode: null, playing: false, loading: false, station: null, track: null, error: null })
 }
 
 export function setVolume(value: number): void {
   const volume = Math.max(0, Math.min(1, value))
   setState({ volume })
-  if (audioEl) audioEl.volume = volume
-  if (noiseGraph) {
-    noiseGraph.master.gain.setTargetAtTime(volume, noiseGraph.ctx.currentTime, 0.15)
+  if (radioEl) radioEl.volume = volume
+  if (graph) {
+    graph.master.gain.setTargetAtTime(volume, graph.ctx.currentTime, 0.15)
   }
 }
 
@@ -429,19 +614,41 @@ export function setVolume(value: number): void {
 
 function syncMediaSession() {
   if (!('mediaSession' in navigator)) return
-  const { mode, station, playing } = state
+  const { mode, station, track, playing } = state
   if (!mode) {
     navigator.mediaSession.playbackState = 'none'
     return
   }
-  const title =
-    mode === 'radio' ? (station?.name ?? 'Radio') : 'Soundscape YuiiTab'
-  const artist = mode === 'radio' ? 'Radio Browser · YuiiTab' : 'Noise Generatif · YuiiTab'
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title,
-    artist,
-    album: 'YuiiTab Focus Audio',
-    artwork: station?.favicon ? [{ src: station.favicon, sizes: '64x64', type: 'image/png' }] : [],
-  })
+  if (mode === 'local' && track) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title,
+      artist: track.artist || 'YuiiTab',
+      album: 'YuiiTab · Perpustakaan Lokal',
+      artwork: track.coverUrl ? [{ src: track.coverUrl, sizes: '128x128', type: 'image/jpeg' }] : [],
+    })
+  } else {
+    const title = mode === 'radio' ? (station?.name ?? 'Radio') : 'Soundscape YuiiTab'
+    const artist = mode === 'radio' ? 'Radio Browser · YuiiTab' : 'Noise Generatif · YuiiTab'
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist,
+      album: 'YuiiTab Focus Audio',
+      artwork: station?.favicon ? [{ src: station.favicon, sizes: '64x64', type: 'image/png' }] : [],
+    })
+  }
   navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
+}
+
+// Handler media session dipasang sekali dari ensureRadioEl path pertama.
+try {
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', () => void resumePlayback())
+    navigator.mediaSession.setActionHandler('pause', () => void pausePlayback())
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      if (state.mode === 'local') playNextLocal()
+      else playNextRadioStation()
+    })
+  }
+} catch {
+  // Media Session tidak tersedia di lingkungan ini.
 }

@@ -122,6 +122,17 @@ export interface Messages {
   calendarCollapse: string
   calendarExpand: string
   githubCredit: string
+  libraryTab: string
+  allSongs: string
+  favoritesPlaylist: string
+  chooseFolder: string
+  dropFolderHint: string
+  indexingProgress: string
+  noTracks: string
+  eqTitle: string
+  eqCustom: string
+  eqRadioNote: string
+  shufflePlaylist: string
 }
 
 const en: Messages = {
@@ -221,6 +232,17 @@ const en: Messages = {
   calendarCollapse: 'Collapse calendar',
   calendarExpand: 'Expand calendar',
   githubCredit: 'Made by @{user}',
+  libraryTab: 'Library',
+  allSongs: 'All Songs',
+  favoritesPlaylist: 'Favorites',
+  chooseFolder: 'Choose Music Folder',
+  dropFolderHint: 'Drag & drop a folder here',
+  indexingProgress: 'Indexing {done}/{total}…',
+  noTracks: 'No tracks in this playlist.',
+  eqTitle: 'Equalizer',
+  eqCustom: 'Custom',
+  eqRadioNote: 'EQ does not apply to external radio streams.',
+  shufflePlaylist: 'Shuffle',
 }
 
 const id: Messages = {
@@ -320,6 +342,17 @@ const id: Messages = {
   calendarCollapse: 'Ciutkan kalender',
   calendarExpand: 'Perluas kalender',
   githubCredit: 'Dibuat oleh @{user}',
+  libraryTab: 'Perpustakaan',
+  allSongs: 'Semua Lagu',
+  favoritesPlaylist: 'Favorit',
+  chooseFolder: 'Pilih Folder Musik',
+  dropFolderHint: 'Seret & letakkan folder di sini',
+  indexingProgress: 'Mengindeks {done}/{total}…',
+  noTracks: 'Tidak ada lagu di playlist ini.',
+  eqTitle: 'Equalizer',
+  eqCustom: 'Kustom',
+  eqRadioNote: 'EQ tidak berlaku untuk stream radio eksternal.',
+  shufflePlaylist: 'Acak',
 }
 
 const zh: Messages = {
@@ -419,6 +452,17 @@ const zh: Messages = {
   calendarCollapse: '折叠日历',
   calendarExpand: '展开日历',
   githubCredit: '作者 @{user}',
+  libraryTab: '曲库',
+  allSongs: '全部歌曲',
+  favoritesPlaylist: '收藏',
+  chooseFolder: '选择音乐文件夹',
+  dropFolderHint: '将文件夹拖放到此处',
+  indexingProgress: '正在索引 {done}/{total}…',
+  noTracks: '此播放列表中暂无歌曲。',
+  eqTitle: '均衡器',
+  eqCustom: '自定义',
+  eqRadioNote: 'EQ 不适用于外部电台流。',
+  shufflePlaylist: '随机播放',
 }
 
 const ja: Messages = {
@@ -518,6 +562,17 @@ const ja: Messages = {
   calendarCollapse: 'カレンダーを折りたたむ',
   calendarExpand: 'カレンダーを展開',
   githubCredit: '作者 @{user}',
+  libraryTab: 'ライブラリ',
+  allSongs: 'すべての曲',
+  favoritesPlaylist: 'お気に入り',
+  chooseFolder: '音楽フォルダを選択',
+  dropFolderHint: 'フォルダをここにドロップ',
+  indexingProgress: 'インデックス中 {done}/{total}…',
+  noTracks: 'このプレイリストに曲はありません。',
+  eqTitle: 'イコライザー',
+  eqCustom: 'カスタム',
+  eqRadioNote: 'EQ は外部ラジオストリームには適用されません。',
+  shufflePlaylist: 'シャッフル',
 }
 
 const ko: Messages = {
@@ -617,6 +672,17 @@ const ko: Messages = {
   calendarCollapse: '캘린더 축소',
   calendarExpand: '캘린더 확장',
   githubCredit: '제작자 @{user}',
+  libraryTab: '라이브러리',
+  allSongs: '모든 곡',
+  favoritesPlaylist: '즐겨찾기',
+  chooseFolder: '음악 폴더 선택',
+  dropFolderHint: '폴더를 여기에 끌어다 놓으세요',
+  indexingProgress: '인덱싱 중 {done}/{total}…',
+  noTracks: '이 재생목록에 곡이 없어요.',
+  eqTitle: '이퀄라이저',
+  eqCustom: '사용자 지정',
+  eqRadioNote: 'EQ는 외부 라디오 스트림에 적용되지 않습니다.',
+  shufflePlaylist: '셔플',
 }
 
 const jv: Messages = {
@@ -716,6 +782,17 @@ const jv: Messages = {
   calendarCollapse: 'Ciutna kalender',
   calendarExpand: 'Jembarna kalender',
   githubCredit: 'Digawa dening @{user}',
+  libraryTab: 'Perpustakaan',
+  allSongs: 'Kabeh Lagu',
+  favoritesPlaylist: 'Favorit',
+  chooseFolder: 'Pilih Folder Musik',
+  dropFolderHint: 'Seret & selehna folder ing kene',
+  indexingProgress: 'Ngindeks {done}/{total}…',
+  noTracks: 'Ora ana lagu ing playlist iki.',
+  eqTitle: 'Equalizer',
+  eqCustom: 'Kustom',
+  eqRadioNote: 'EQ ora berlaku kanggo stream radio eksternal.',
+  shufflePlaylist: 'Acak',
 }
 
 const su: Messages = {
@@ -815,6 +892,17 @@ const su: Messages = {
   calendarCollapse: 'Ciutkeun kalénder',
   calendarExpand: 'Legakeun kalénder',
   githubCredit: 'Dijieun ku @{user}',
+  libraryTab: 'Perpustakaan',
+  allSongs: 'Sadaya Lagu',
+  favoritesPlaylist: 'Favorit',
+  chooseFolder: 'Pilih Folder Musik',
+  dropFolderHint: 'Sered & teundeun folder di dieu',
+  indexingProgress: 'Ngindeks {done}/{total}…',
+  noTracks: 'Teu aya lagu di playlist ieu.',
+  eqTitle: 'Equalizer',
+  eqCustom: 'Kustom',
+  eqRadioNote: 'EQ henteu berlaku pikeun stream radio eksternal.',
+  shufflePlaylist: 'Acak',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su }

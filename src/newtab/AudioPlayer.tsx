@@ -1,26 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronDown,
   ChevronUp,
   CloudRain,
   Coffee,
   Disc3,
+  FolderOpen,
   Loader2,
   Music2,
   Pause,
   Play,
   Search,
+  Shuffle,
   SkipForward,
+  SlidersHorizontal,
+  Star,
+  Trash2,
   Trees,
   Volume2,
   Waves,
   X,
 } from 'lucide-react'
 import {
+  loadPersistedEQ,
+  playLocalTrack,
+  playNextLocal,
   playNextRadioStation,
   playStation,
+  setEQBand,
+  setEQPreset,
   setNoiseLevel,
   setPlaylist,
+  setShuffle,
   setVolume,
   startNoise,
   stopAll,
@@ -29,7 +40,10 @@ import {
   type NoiseLayer,
 } from '../lib/audioEngine'
 import { fetchRadioStations, type RadioStation } from '../lib/radioStations'
-import { useLanguage } from '../lib/i18n'
+import { fmt, useLanguage } from '../lib/i18n'
+import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
+import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
+import { isAudioFile, type MusicFileEntry } from '../lib/musicLibrary'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -97,14 +111,70 @@ const noisePresets: Array<{
   { nameKey: 'presetCalmRain', levels: { rain: 0.85, ocean: 0, forest: 0, cafe: 0 } },
 ]
 
+async function collectDroppedEntries(items: DataTransferItemList): Promise<MusicFileEntry[]> {
+  const out: MusicFileEntry[] = []
+
+  async function walk(entry: FileSystemEntry, path: string): Promise<void> {
+    if (entry.isFile) {
+      const file = await new Promise<File | null>((resolve) => {
+        ;(entry as FileSystemFileEntry).file(
+          (f) => resolve(f),
+          () => resolve(null),
+        )
+      })
+      if (file && isAudioFile(file)) out.push({ file, relativePath: path })
+    } else if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader()
+      const children = await new Promise<FileSystemEntry[]>((resolve) => {
+        const all: FileSystemEntry[] = []
+        const read = () =>
+          reader.readEntries(
+            (entries) => {
+              if (entries.length > 0) {
+                all.push(...entries)
+                read()
+              } else {
+                resolve(all)
+              }
+            },
+            () => resolve(all),
+          )
+        read()
+      })
+      for (const child of children) {
+        await walk(child, `${path}/${child.name}`)
+      }
+    }
+  }
+
+  for (const item of Array.from(items)) {
+    const entry = item.webkitGetAsEntry()
+    if (entry) await walk(entry, entry.name)
+  }
+  return out
+}
+
+function bandLabel(freq: number): string {
+  if (freq >= 1000) return `${(freq / 1000).toString().replace('.0', '')}kHz`
+  return `${freq}Hz`
+}
+
 export default function AudioPlayer() {
   const { t } = useLanguage()
   const engine = useAudioEngineState()
+  const music = useMusicLibrary()
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<'radio' | 'noise'>('radio')
+  const [tab, setTab] = useState<'radio' | 'noise' | 'library'>('radio')
   const [stations, setStations] = useState<RadioStation[]>([])
   const [stationsLoading, setStationsLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [showEQ, setShowEQ] = useState(false)
+  const [selectedPlaylist, setSelectedPlaylist] = useState<string>('all')
+  const folderInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    void loadPersistedEQ()
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -122,24 +192,68 @@ export default function AudioPlayer() {
     }
   }, [])
 
-  const filteredStations = stations.filter((s) => {
-    const q = search.trim().toLowerCase()
-    if (!q) return true
-    return `${s.name} ${s.country} ${s.tags}`.toLowerCase().includes(q)
-  })
-
   const noiseLabels: Record<NoiseLayer, string> = {
     rain: t.noiseRain,
     ocean: t.noiseOcean,
     forest: t.noiseForest,
     cafe: t.noiseCafe,
   }
+
+  const filteredStations = stations.filter((s) => {
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return `${s.name} ${s.country} ${s.tags}`.toLowerCase().includes(q)
+  })
+
+  const playlists = useMemo(() => {
+    const seen: string[] = []
+    for (const track of music.tracks) {
+      if (!seen.includes(track.playlist)) seen.push(track.playlist)
+    }
+    return seen
+  }, [music.tracks])
+
+  const playlistTracks = useMemo(() => {
+    if (selectedPlaylist === 'all') return music.tracks
+    if (selectedPlaylist === 'fav') return music.tracks.filter((tr) => tr.favorite)
+    return music.tracks.filter((tr) => tr.playlist === selectedPlaylist)
+  }, [music.tracks, selectedPlaylist])
+
+  function toQueueEntry(track: MusicTrack) {
+    return {
+      id: track.id,
+      title: track.title,
+      artist: track.artist,
+      coverUrl: track.coverUrl,
+      blob: track.blob,
+    }
+  }
+
+  function handleTrackClick(track: MusicTrack) {
+    const queue = playlistTracks.map(toQueueEntry)
+    void playLocalTrack(toQueueEntry(track), queue)
+  }
+
+  async function handleFolderFiles(files: File[]) {
+    const entries = files
+      .filter((f) => isAudioFile(f))
+      .map((file) => ({
+        file,
+        relativePath: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+      }))
+    await music.upload(entries)
+  }
+
   const nowPlayingTitle =
     engine.mode === 'radio'
       ? (engine.station?.name ?? 'Radio')
-      : engine.mode === 'noise'
-        ? t.soundscapeTitle
-        : null
+      : engine.mode === 'local'
+        ? engine.track
+          ? `${engine.track.title}${engine.track.artist ? ` — ${engine.track.artist}` : ''}`
+          : '—'
+        : engine.mode === 'noise'
+          ? t.soundscapeTitle
+          : null
 
   function handleSlider(layer: NoiseLayer, value: number) {
     if (engine.mode !== 'noise') {
@@ -148,6 +262,13 @@ export default function AudioPlayer() {
       setNoiseLevel(layer, value)
     }
   }
+
+  const currentPresetName =
+    engine.eq.presetId === 'custom'
+      ? t.eqCustom
+      : (EQ_PRESETS.find((p) => p.id === engine.eq.presetId)?.name ?? 'Flat')
+
+  const eqDisabled = engine.mode === 'radio'
 
   return (
     <div className="relative z-20 flex flex-col items-start gap-3">
@@ -159,7 +280,7 @@ export default function AudioPlayer() {
                 type="button"
                 onClick={() => setTab('radio')}
                 aria-pressed={tab === 'radio'}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   tab === 'radio' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
                 }`}
               >
@@ -169,11 +290,21 @@ export default function AudioPlayer() {
                 type="button"
                 onClick={() => setTab('noise')}
                 aria-pressed={tab === 'noise'}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   tab === 'noise' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
                 }`}
               >
                 {t.natureTab}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('library')}
+                aria-pressed={tab === 'library'}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  tab === 'library' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
+                }`}
+              >
+                {t.libraryTab}
               </button>
             </div>
             <button
@@ -197,7 +328,7 @@ export default function AudioPlayer() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t.searchStationsPlaceholder}
                   className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/50"
-                  aria-label="Cari stasiun"
+                  aria-label={t.searchStationsPlaceholder}
                 />
               </div>
               <div className="mt-2 max-h-64 space-y-0.5 overflow-y-auto pr-1">
@@ -212,7 +343,7 @@ export default function AudioPlayer() {
                 )}
               </div>
             </>
-          ) : (
+          ) : tab === 'noise' ? (
             <>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {noisePresets.map((preset) => (
@@ -244,11 +375,246 @@ export default function AudioPlayer() {
                   </label>
                 ))}
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-white/55">
-                {t.noiseHint}
-              </p>
+              <p className="mt-3 text-xs leading-relaxed text-white/55">{t.noiseHint}</p>
             </>
+          ) : (
+            <div
+              className="mt-3"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                void collectDroppedEntries(e.dataTransfer.items).then((entries) =>
+                  music.upload(entries),
+                )
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-white/60">
+                  {fmt(t.photosLocalOnly, { count: music.tracks.length })}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => folderInputRef.current?.click()}
+                  disabled={music.busy}
+                  className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-60"
+                >
+                  <FolderOpen size={13} />
+                  {music.busy
+                    ? music.progress
+                      ? fmt(t.indexingProgress, {
+                          done: music.progress.done,
+                          total: music.progress.total,
+                        })
+                      : t.processingPhoto
+                    : t.chooseFolder}
+                </button>
+              </div>
+              <input
+                ref={folderInputRef}
+                type="file"
+                multiple
+                accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wav"
+                className="hidden"
+                {...({ webkitdirectory: '' } as Record<string, string>)}
+                onChange={(e) => {
+                  void handleFolderFiles(Array.from(e.target.files ?? []))
+                  e.target.value = ''
+                }}
+              />
+              <p className="mt-1.5 text-[11px] text-white/45">{t.dropFolderHint}</p>
+              {music.error ? <p className="mt-2 text-xs text-red-300">{music.error}</p> : null}
+
+              {music.tracks.length > 0 ? (
+                <>
+                  <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPlaylist('all')}
+                      aria-pressed={selectedPlaylist === 'all'}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        selectedPlaylist === 'all' ? 'bg-white text-gray-800' : 'bg-white/10 hover:bg-white/20'
+                      }`}
+                    >
+                      {t.allSongs} · {music.tracks.length}
+                    </button>
+                    {playlists.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setSelectedPlaylist(name)}
+                        aria-pressed={selectedPlaylist === name}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                          selectedPlaylist === name ? 'bg-white text-gray-800' : 'bg-white/10 hover:bg-white/20'
+                        }`}
+                      >
+                        {name} · {music.tracks.filter((tr) => tr.playlist === name).length}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPlaylist('fav')}
+                      aria-pressed={selectedPlaylist === 'fav'}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        selectedPlaylist === 'fav' ? 'bg-white text-gray-800' : 'bg-white/10 hover:bg-white/20'
+                      }`}
+                    >
+                      ★ {music.tracks.filter((tr) => tr.favorite).length}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShuffle(!engine.shuffle)}
+                      aria-pressed={engine.shuffle}
+                      title={t.shufflePlaylist}
+                      className={`ml-auto shrink-0 rounded-full p-2 transition ${
+                        engine.shuffle ? 'bg-emerald-300/80 text-gray-900' : 'bg-white/10 hover:bg-white/20'
+                      }`}
+                    >
+                      <Shuffle size={13} />
+                    </button>
+                  </div>
+
+                  <div className="mt-1 max-h-56 space-y-0.5 overflow-y-auto pr-1">
+                    {playlistTracks.length === 0 ? (
+                      <p className="px-2 py-3 text-sm text-white/60">{t.noTracks}</p>
+                    ) : (
+                      playlistTracks.map((track) => {
+                        const isActive =
+                          engine.mode === 'local' && engine.track?.id === track.id
+                        return (
+                          <div
+                            key={track.id}
+                            className={`group flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition ${
+                              isActive ? 'bg-white/15' : 'hover:bg-white/10'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleTrackClick(track)}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                              title={track.title}
+                            >
+                              {track.coverUrl ? (
+                                <img
+                                  src={track.coverUrl}
+                                  alt=""
+                                  className="h-8 w-8 shrink-0 rounded-md object-cover"
+                                />
+                              ) : (
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white/10 text-white/70">
+                                  <Music2 size={14} />
+                                </span>
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium">{track.title}</span>
+                                <span className="block truncate text-[11px] text-white/55">
+                                  {[track.artist, track.playlist, formatDuration(track.durationSec)]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </span>
+                              </span>
+                              {isActive && engine.playing ? (
+                                <span className="flex shrink-0 items-end gap-0.5" aria-label={t.nowPlaying}>
+                                  <span className="h-2.5 w-0.5 animate-pulse bg-emerald-300" />
+                                  <span className="h-4 w-0.5 animate-pulse bg-emerald-300 [animation-delay:150ms]" />
+                                  <span className="h-3 w-0.5 animate-pulse bg-emerald-300 [animation-delay:300ms]" />
+                                </span>
+                              ) : null}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void music.toggleFavorite(track.id, !track.favorite)}
+                              aria-label={track.favorite ? t.unfavoritePhoto : t.favoritePhoto}
+                              className="shrink-0 rounded p-1 transition hover:bg-white/15"
+                            >
+                              <Star
+                                size={14}
+                                className={track.favorite ? 'fill-amber-300 text-amber-300' : 'text-white/60'}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void music.remove(track.id)}
+                              aria-label={t.deletePhoto}
+                              title={t.deletePhoto}
+                              className="shrink-0 rounded p-1 text-white/60 opacity-0 transition group-hover:opacity-100 hover:bg-red-500/30 hover:text-white"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                </>
+              ) : null}
+            </div>
           )}
+
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowEQ((v) => !v)}
+              aria-expanded={showEQ}
+              className="flex w-full items-center justify-between text-sm font-medium text-white/90"
+            >
+              <span className="flex items-center gap-2">
+                <SlidersHorizontal size={15} />
+                {t.eqTitle}
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/80">
+                  {currentPresetName}
+                </span>
+              </span>
+              {showEQ ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+            </button>
+
+            {showEQ ? (
+              <div className={eqDisabled ? 'pointer-events-none opacity-40' : ''}>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {EQ_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setEQPreset(preset.id)}
+                      aria-pressed={engine.eq.presetId === preset.id}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        engine.eq.presetId === preset.id
+                          ? 'bg-white text-gray-800'
+                          : 'bg-white/10 hover:bg-white/20'
+                      }`}
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-3 space-y-2">
+                  {EQ_BANDS.map((band, i) => (
+                    <label key={band.freq} className="flex items-center gap-2.5">
+                      <span className="w-12 shrink-0 text-xs text-white/60 tabular-nums">
+                        {bandLabel(band.freq)}
+                      </span>
+                      <input
+                        type="range"
+                        min={-9}
+                        max={9}
+                        step={0.5}
+                        value={engine.eq.bands[i] ?? 0}
+                        onChange={(e) => setEQBand(i, Number(e.target.value))}
+                        className="w-full accent-emerald-300"
+                        aria-label={bandLabel(band.freq)}
+                      />
+                      <span className="w-11 shrink-0 text-right text-xs text-white/70 tabular-nums">
+                        {engine.eq.bands[i] > 0 ? '+' : ''}
+                        {engine.eq.bands[i]}dB
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {eqDisabled ? (
+                  <p className="mt-2 text-[11px] text-white/50">{t.eqRadioNote}</p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
 
           <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3">
             <button
@@ -286,7 +652,7 @@ export default function AudioPlayer() {
             type="button"
             onClick={() => setOpen((v) => !v)}
             className="flex min-w-0 items-center gap-2.5"
-            title="Buka panel audio"
+            title={t.musicTitle}
           >
             <Disc3
               size={20}
@@ -308,10 +674,12 @@ export default function AudioPlayer() {
               <Play size={14} className="ml-0.5" />
             )}
           </button>
-          {engine.mode === 'radio' ? (
+          {engine.mode === 'radio' || engine.mode === 'local' ? (
             <button
               type="button"
-              onClick={() => playNextRadioStation()}
+              onClick={() =>
+                engine.mode === 'local' ? playNextLocal() : playNextRadioStation()
+              }
               aria-label={t.nextStation}
               className="shrink-0 rounded-full p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
             >
