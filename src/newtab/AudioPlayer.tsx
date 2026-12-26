@@ -204,6 +204,7 @@ export default function AudioPlayer() {
   const [ytBusy, setYtBusy] = useState(false)
   const [ytError, setYtError] = useState<string | null>(null)
   const [ytIndex, setYtIndex] = useState(0)
+  const [showYtKey, setShowYtKey] = useState(false)
   const [stations, setStations] = useState<RadioStation[]>([])
   const [stationsLoading, setStationsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -386,7 +387,7 @@ export default function AudioPlayer() {
   return (
     <div className="relative z-20 flex flex-col items-start gap-3">
       {open ? (
-        <section className="glass-panel absolute bottom-full left-0 z-30 mb-3 w-[340px] max-w-[calc(100vw-2.5rem)] rounded-2xl p-4 shadow-2xl">
+        <section className="scroll-slim absolute bottom-full left-0 z-30 mb-3 max-h-[calc(100vh-7rem)] w-[340px] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/12 bg-neutral-900 p-4 shadow-2xl">
           <header className="flex items-center justify-between">
             <div className="flex rounded-full bg-white/10 p-1">
               <button
@@ -801,9 +802,18 @@ export default function AudioPlayer() {
                 </button>
               </div>
 
-              <div className="mt-2.5 rounded-xl bg-white/5 px-3 py-2.5">
-                <label className="text-xs font-medium text-white/80">{t.ytApiKeyLabel}</label>
-                <div className="mt-1.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowYtKey((v) => !v)}
+                aria-expanded={showYtKey}
+                className="mt-2.5 flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs font-medium text-white/80 transition hover:bg-white/10"
+              >
+                <span>{t.ytApiKeyLabel}{yt.apiKey ? ' ••••••••' : ''}</span>
+                {showYtKey ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+              </button>
+              {showYtKey ? (
+              <div className="mt-2 rounded-xl bg-white/5 px-3 py-2.5">
+                <div className="flex items-center gap-2">
                   <input
                     type="password"
                     value={ytKeyDraft}
@@ -820,6 +830,7 @@ export default function AudioPlayer() {
                       void yt.setApiKey(ytKeyDraft).then(() => {
                         setYtKeyDraft('')
                         setYtError(null)
+                        setShowYtKey(false)
                       })
                     }}
                     className="shrink-0 rounded-full bg-white/15 px-2.5 py-1.5 text-xs font-semibold transition hover:bg-white/25 disabled:opacity-50"
@@ -829,6 +840,7 @@ export default function AudioPlayer() {
                 </div>
                 <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">{t.ytApiKeyHint}</p>
               </div>
+              ) : null}
 
               <button
                 type="button"
