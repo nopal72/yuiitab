@@ -51,7 +51,13 @@ import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
 import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
 import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
 import { useYoutube } from '../lib/useYoutube'
-import { parsePlaylistId, watchUrl, YtApiError } from '../lib/youtube'
+import {
+  embedPlaylistUrl,
+  embedVideoUrl,
+  parsePlaylistId,
+  watchUrl,
+  YtApiError,
+} from '../lib/youtube'
 import browser from 'webextension-polyfill'
 
 function StationRow({ station }: { station: RadioStation }) {
@@ -200,11 +206,14 @@ function offscreenApi(): OffscreenApi | undefined {
   return (globalThis as { chrome?: { offscreen?: OffscreenApi } }).chrome?.offscreen
 }
 
-async function ensureOffscreen(): Promise<void> {
+async function ensureOffscreen(forceRecreate = false): Promise<void> {
   const api = offscreenApi()
   if (!api?.createDocument) throw new Error('offscreen unavailable')
   const exists = api.hasDocument ? await api.hasDocument().catch(() => false) : false
-  if (!exists) {
+  if (exists && forceRecreate) {
+    await api.closeDocument().catch(() => {})
+  }
+  if (!exists || forceRecreate) {
     await api.createDocument({
       url: 'offscreen.html',
       reasons: ['AUDIO_PLAYBACK'],
@@ -233,6 +242,7 @@ export default function AudioPlayer() {
   const [ytKeyDraft, setYtKeyDraft] = useState('')
   const [ytSelectedId, setYtSelectedId] = useState<string | null>(null)
   const [ytPlaying, setYtPlaying] = useState(false)
+  const [ytInline, setYtInline] = useState(false)
   // Loading hanya pada playlist yang sedang diproses (id-nya), bukan semuanya.
   const [ytBusyId, setYtBusyId] = useState<string | null>(null)
   const ytBusy = ytBusyId !== null
@@ -371,26 +381,47 @@ export default function AudioPlayer() {
       setYtIndex(index)
       setYtPlaying(true)
       const playlist = yt.playlists.find((p) => p.id === playlistId)
+      const payload = {
+        type: 'ytPlay',
+        playlistId,
+        title: playlist?.title ?? '',
+        tracks: playlist?.tracks ?? [],
+        index,
+        shuffle: ytShuffle,
+      }
       try {
         await ensureOffscreen()
-        await sendToOffscreen({
-          type: 'ytPlay',
-          playlistId,
-          title: playlist?.title ?? '',
-          tracks: playlist?.tracks ?? [],
-          index,
-          shuffle: ytShuffle,
-        })
-      } catch {
-        setYtPlaying(false)
-        setYtError(t.ytLoadError)
+        let lastError: unknown = null
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            await sendToOffscreen(payload)
+            lastError = null
+            break
+          } catch (err) {
+            lastError = err
+            if (attempt === 1) {
+              // Dokumen ada tetapi tidak merespons — buat ulang.
+              await ensureOffscreen(true).catch(() => {})
+            }
+            await new Promise((r) => setTimeout(r, 350))
+          }
+        }
+        if (lastError) throw lastError
+        setYtInline(false)
+      } catch (err) {
+        // Player latar tidak bisa dipakai di sesi ini — putar inline di panel
+        // agar lagu tetap berbunyi.
+        console.error('[YuiiTab yt] offscreen playback failed, using inline player:', err)
+        setYtInline(true)
+        setYtPlaying(true)
       }
     },
-    [ytSelectedId, yt.playlists, ytShuffle, t],
+    [ytSelectedId, yt.playlists, ytShuffle],
   )
 
   const stopYt = useCallback(async () => {
     setYtPlaying(false)
+    setYtInline(false)
     try {
       await offscreenApi()?.closeDocument()
     } catch {
@@ -432,6 +463,7 @@ export default function AudioPlayer() {
           | undefined
         const st = res?.status
         if (!cancelled && st?.playing && st.playlistId) {
+          setYtInline(false)
           setYtSelectedId(st.playlistId)
           setYtIndex(st.index ?? 0)
           setYtPlaying(true)
@@ -1114,6 +1146,32 @@ export default function AudioPlayer() {
                         </button>
                       </div>
                       {ytPlaying ? (
+                        ytInline ? (
+                          <>
+                            <iframe
+                              key={`${ytSelected.id}-${ytIndex}`}
+                              src={
+                                ytSelected.tracks?.[ytIndex]?.durationSec != null
+                                  ? embedVideoUrl(
+                                      ytSelected.tracks[ytIndex].videoId,
+                                      window.location.origin,
+                                    )
+                                  : embedPlaylistUrl(
+                                      ytSelected.id,
+                                      ytIndex,
+                                      true,
+                                      window.location.origin,
+                                    )
+                              }
+                              referrerPolicy="strict-origin-when-cross-origin"
+                              title={ytSelected.title}
+                              className="aspect-video w-full rounded-xl bg-black"
+                              allow="autoplay; encrypted-media; picture-in-picture"
+                              allowFullScreen
+                            />
+                            <p className="mt-1.5 text-[11px] text-white/45">{t.ytEmbedNote}</p>
+                          </>
+                        ) : (
                         <>
                           <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-2.5 py-2">
                             {ytSelected.tracks?.[ytIndex] ? (
@@ -1143,6 +1201,7 @@ export default function AudioPlayer() {
                           </div>
                           <p className="mt-1.5 text-[11px] text-white/45">{t.ytEmbedNote}</p>
                         </>
+                        )
                       ) : (
                         <button
                           type="button"

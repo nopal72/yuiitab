@@ -51,6 +51,9 @@ function ensureIframe(src) {
   if (!iframe) {
     iframe = document.createElement('iframe')
     iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture')
+    // Ukuran player minimum yang direkomendasikan YouTube (480x270).
+    iframe.setAttribute('width', '480')
+    iframe.setAttribute('height', '270')
     container.appendChild(iframe)
   }
   if (iframe.src !== src) iframe.src = src
