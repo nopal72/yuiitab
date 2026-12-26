@@ -477,6 +477,22 @@ export default function AudioPlayer() {
               {music.error ? <p className="mt-2 text-xs text-red-300">{music.error}</p> : null}
               {playError ? <p className="mt-2 text-xs text-red-300">{playError}</p> : null}
 
+              {playlistTracks.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShuffle(true)
+                    const randomTrack =
+                      playlistTracks[Math.floor(Math.random() * playlistTracks.length)]
+                    void handleTrackClick(randomTrack)
+                  }}
+                  className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-2 text-sm font-medium transition hover:bg-white/20"
+                >
+                  <Shuffle size={15} />
+                  {t.shufflePlaylist}
+                </button>
+              ) : null}
+
               {music.roots.length > 0 ? (
                 <div className="mt-2.5 space-y-1.5">
                   {music.roots.map((root) => (
