@@ -230,6 +230,10 @@ export default function TopRightBar({
         </button>
       </div>
 
+      {authError && !settingsOpen ? (
+        <p className="text-shadow-soft max-w-72 text-right text-xs text-red-200">{authError}</p>
+      ) : null}
+
       {settingsOpen ? (
         <div className="glass-panel absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl p-4 text-left shadow-2xl">
           <h2 className="text-sm font-semibold">{tr.settings}</h2>

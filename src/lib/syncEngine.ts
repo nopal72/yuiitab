@@ -286,14 +286,13 @@ export function startSyncEngine(): void {
   if (started) return
   started = true
 
-  supabase.auth.getSession().then(({ data }) => {
-    if (data.session) {
-      currentUserId = data.session.user.id
-      void syncNow()
+  // Hanya berlangganan onAuthStateChange (event INITIAL_SESSION membawa sesi
+  // awal) — sengaja tanpa getSession() tambahan agar tidak memicu refresh
+  // token berulang dari banyak tab sekaligus.
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      console.warn('[YuiiTab sync] sesi berakhir (SIGNED_OUT)')
     }
-  })
-
-  supabase.auth.onAuthStateChange((_event, session) => {
     const userId = session?.user.id ?? null
     if (!userId) {
       currentUserId = null

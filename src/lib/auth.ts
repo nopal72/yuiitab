@@ -32,6 +32,7 @@ export async function signInWithGoogle(): Promise<void> {
     },
   })
   if (error) {
+    console.error('[YuiiTab auth] signInWithOAuth gagal:', error)
     throw new Error(`Gagal memulai login Google: ${error.message}`)
   }
   if (!data.url) {
@@ -53,11 +54,18 @@ export async function signInWithGoogle(): Promise<void> {
     throw new Error(errDesc ?? 'Code dari redirect Google/Supabase tidak ditemukan.')
   }
 
-  const { error: exchangeError } = data.flowId
+  const { data: exchangeData, error: exchangeError } = data.flowId
     ? await supabase.auth.exchangeCodeForSession(code, { flowId: data.flowId })
     : await supabase.auth.exchangeCodeForSession(code)
   if (exchangeError) {
+    console.error('[YuiiTab auth] exchange gagal:', exchangeError)
     throw new Error(`Gagal menukar code login: ${exchangeError.message}`)
+  }
+  if (!exchangeData.session) {
+    console.error('[YuiiTab auth] exchange selesai tanpa session:', exchangeData)
+    throw new Error(
+      'Login selesai di Google, tetapi sesi Supabase tidak terbentuk. Detailnya ada di Console (F12) dengan prefix [YuiiTab auth].',
+    )
   }
 }
 

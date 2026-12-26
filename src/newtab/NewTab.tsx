@@ -115,17 +115,14 @@ export default function NewTab() {
   }, [])
 
   useEffect(() => {
-    let mounted = true
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setUser(data.session?.user ?? null)
-    })
+    // Cukup langganan ini: INITIAL_SESSION langsung membawa sesi tersimpan
+    // (dan me-refresh bila perlu) tanpa panggilan getSession() terpisah.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
     })
     return () => {
-      mounted = false
       subscription.unsubscribe()
     }
   }, [])
