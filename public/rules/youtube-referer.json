@@ -14,6 +14,8 @@
     },
     "condition": {
       "requestDomains": ["www.youtube-nocookie.com"],
+      "urlFilter": "*youtube-nocookie.com/embed*",
+      "requestMethods": ["get"],
       "resourceTypes": ["sub_frame"]
     }
   }

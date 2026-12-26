@@ -18,7 +18,8 @@ export default defineManifest(({ mode }) => {
     'https://api.bigdatacloud.net/*',
     'https://ipapi.co/*',
     'https://www.youtube-nocookie.com/*',
-    'https://www.youtube.com/*',
+    'https://www.youtube.com/feeds/*',
+    'https://www.youtube.com/oembed*',
   ],
   declarative_net_request: {
     rule_resources: [

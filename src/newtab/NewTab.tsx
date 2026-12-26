@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { signInWithGoogle, signOut } from '../lib/auth'
 import { supabase } from '../lib/supabaseClient'
@@ -9,10 +9,12 @@ import { dateKeyOf, useCalendarEvents } from '../lib/useCalendarEvents'
 import { startSyncEngine } from '../lib/syncEngine'
 import { idHolidays } from '../data/idHolidays'
 import { useSettings, type LayoutId } from '../lib/useSettings'
-import { dictionaries, intlTag, type Messages } from '../lib/i18n'
+import { dictionaries, intlTag, type LocaleId, type Messages } from '../lib/i18n'
 import { LanguageProvider } from '../lib/LanguageProvider'
 import { quoteOfDay } from '../data/quotes'
-import AudioPlayer from './AudioPlayer'
+// Panel audio (radio/musik/noise/YouTube) adalah bagian terberat halaman —
+// muat malas agar New Tab pertama tampil secepat mungkin.
+const AudioPlayer = lazy(() => import('./AudioPlayer'))
 import BackgroundLayer, { WallpaperControls } from './BackgroundLayer'
 import PinList from './PinList'
 import SearchBar from './SearchBar'
@@ -87,6 +89,43 @@ function FocusEditor({
   )
 }
 
+/**
+ * Jam + sapaan dengan intervalnya sendiri, supaya NewTab tidak render
+ * ulang seluruh pohon setiap detik.
+ */
+function HeroClock({ locale, name }: { locale: LocaleId; name: string | null }) {
+  const t = dictionaries[locale]
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const time = now.toLocaleTimeString(intlTag(locale), {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+  const greetingText = `${t[greetingKey(now.getHours())]}${name ? `, ${name}` : ''}.`
+  const greetingFontSize =
+    greetingText.length > 44
+      ? 'clamp(1.15rem, 2.2vw, 28px)'
+      : greetingText.length > 32
+        ? 'clamp(1.35rem, 2.8vw, 36px)'
+        : undefined
+  return (
+    <>
+      <p className="hero-clock text-shadow-hero leading-none font-medium tabular-nums">{time}</p>
+      <h1
+        className="hero-greeting text-shadow-soft mt-4 font-medium"
+        style={greetingFontSize ? { fontSize: greetingFontSize } : undefined}
+        title={greetingText}
+      >
+        <span className="block leading-tight">{greetingText}</span>
+      </h1>
+    </>
+  )
+}
+
 const LAYOUT_AREAS: Record<LayoutId, string> = {
   klasik: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
   fokus: '"topright topright topright" "center center center" "bottomleft bottomcenter bottomright"',
@@ -120,7 +159,6 @@ export default function NewTab() {
   const todos = useTodos()
   const calendar = useCalendarEvents()
   const [calendarSignal, setCalendarSignal] = useState(0)
-  const [now, setNow] = useState(() => new Date())
   const [user, setUser] = useState<User | null>(null)
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -149,11 +187,6 @@ export default function NewTab() {
       cancelled = true
       window.removeEventListener('yuiitab:onboarded', onDone)
     }
-  }, [])
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000)
-    return () => window.clearInterval(timer)
   }, [])
 
   useEffect(() => {
@@ -208,22 +241,11 @@ export default function NewTab() {
     }
   }
 
-  const time = now.toLocaleTimeString(intlTag(locale), {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
   const name = displayName(user)
-  const greetingText = `${t[greetingKey(now.getHours())]}${name ? `, ${name}` : ''}.`
-  const greetingFontSize =
-    greetingText.length > 44
-      ? 'clamp(1.15rem, 2.2vw, 28px)'
-      : greetingText.length > 32
-        ? 'clamp(1.35rem, 2.8vw, 36px)'
-        : undefined
-  const quote = quoteOfDay(now, 'en')
+  const [today] = useState(() => new Date())
+  const quote = quoteOfDay(today, 'en')
   const effectiveLayout: LayoutId = isNarrow ? 'klasik' : settings.settings.layout
-  const todayKeyStr = dateKeyOf(now)
+  const todayKeyStr = dateKeyOf(today)
   const agendaLabel =
     idHolidays[todayKeyStr] ??
     calendar.events.find((e) => e.date === todayKeyStr)?.title ??
@@ -294,14 +316,7 @@ export default function NewTab() {
         }`}
       >
       <section className={`relative w-full max-w-3xl px-6 ${effectiveLayout === 'poster' ? 'mx-0 text-left' : 'mx-auto text-center'}`}>
-        <p className="hero-clock text-shadow-hero leading-none font-medium tabular-nums">{time}</p>
-        <h1
-          className="hero-greeting text-shadow-soft mt-4 font-medium"
-          style={greetingFontSize ? { fontSize: greetingFontSize } : undefined}
-          title={greetingText}
-        >
-          <span className="block leading-tight">{greetingText}</span>
-        </h1>
+        <HeroClock locale={locale} name={name} />
         {settings.settings.showSearch ? <SearchBar /> : null}
 
         <div className="goal-wrap text-shadow-soft mx-auto mt-12 w-full max-w-2xl">
@@ -330,7 +345,9 @@ export default function NewTab() {
       </div>
 
       <div style={{ gridArea: 'bottomleft' }} className="relative z-10 flex min-w-0 flex-col items-start justify-end gap-3 p-5 pt-0">
-        <AudioPlayer />
+        <Suspense fallback={null}>
+          <AudioPlayer />
+        </Suspense>
         <WallpaperControls
           current={background.current}
           index={background.index}

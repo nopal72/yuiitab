@@ -70,11 +70,20 @@ async function syncEntity<T extends SyncItem>(opts: {
   fromRow: (row: Record<string, unknown>) => T
   synced: Map<string, string>
 }): Promise<T[]> {
-  const { data: remoteRows, error } = await supabase
-    .from(opts.table)
-    .select('*')
-    .eq('user_id', opts.userId)
-  if (error) throw error
+  // Supabase membatasi hasil 1000 baris per permintaan — ambil per halaman
+  // agar sinkronisasi tetap benar untuk pengguna dengan data besar.
+  const remoteRows: Array<Record<string, unknown>> = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from(opts.table)
+      .select('*')
+      .eq('user_id', opts.userId)
+      .range(from, from + 999)
+    if (error) throw error
+    const rows = (data ?? []) as Array<Record<string, unknown>>
+    remoteRows.push(...rows)
+    if (rows.length < 1000) break
+  }
 
   type AnyRow = Record<string, unknown> & { id: string; updated_at?: string; deleted_at?: string | null }
   const remoteMap = new Map<string, AnyRow>()

@@ -79,6 +79,11 @@ export function downloadBackup(data: BackupData): void {
 }
 
 export async function parseBackupFile(file: File): Promise<BackupData> {
+  // Data backup teks yang sah berukuran belasan KB — tolak sisanya agar
+  // berkas besar tidak menghabiskan memori/storage saat diuraikan.
+  if (file.size > 2_000_000) {
+    throw new Error('Berkas backup tidak valid untuk YuiiTab.')
+  }
   const text = await file.text()
   const parsed = backupSchema.safeParse(JSON.parse(text) as unknown)
   if (!parsed.success) {
