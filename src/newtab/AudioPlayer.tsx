@@ -52,6 +52,7 @@ import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
 import { useYoutube } from '../lib/useYoutube'
 import { embedPlaylistUrl, embedVideoUrl, watchUrl, YtApiError } from '../lib/youtube'
 import { supabase } from '../lib/supabaseClient'
+import { connectYouTube } from '../lib/auth'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -205,6 +206,7 @@ export default function AudioPlayer() {
   const [ytError, setYtError] = useState<string | null>(null)
   const [ytIndex, setYtIndex] = useState(0)
   const [showYtKey, setShowYtKey] = useState(false)
+  const [ytNeedsScope, setYtNeedsScope] = useState(false)
   const [stations, setStations] = useState<RadioStation[]>([])
   const [stationsLoading, setStationsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -848,14 +850,30 @@ export default function AudioPlayer() {
                 onClick={() => {
                   setYtBusy(true)
                   setYtError(null)
+                  setYtNeedsScope(false)
                   void (async () => {
                     const { data } = await supabase.auth.getSession()
-                    const token = data.session?.provider_token
-                    if (!token) {
-                      setYtError(t.ytLoadError)
+                    if (!data.session) {
+                      setYtError(t.ytSignInFirst)
                       return
                     }
-                    await yt.addMinePlaylists(token)
+                    const token = data.session.provider_token
+                    if (!token) {
+                      setYtError(t.ytScopeError)
+                      setYtNeedsScope(true)
+                      return
+                    }
+                    try {
+                      await yt.addMinePlaylists(token)
+                    } catch (err) {
+                      if (err instanceof YtApiError && err.code === 'forbidden') {
+                        // Token ada, tapi scope youtube.readonly belum diberikan.
+                        setYtError(t.ytScopeError)
+                        setYtNeedsScope(true)
+                      } else {
+                        setYtError(ytErrorText(err))
+                      }
+                    }
                   })()
                     .catch((err) => setYtError(ytErrorText(err)))
                     .finally(() => setYtBusy(false))
@@ -865,7 +883,35 @@ export default function AudioPlayer() {
                 <ListMusic size={15} /> {t.ytMyPlaylists}
               </button>
 
-              {ytError ? <p className="mt-2 text-xs text-red-300">{ytError}</p> : null}
+              {ytError ? (
+                <div className="mt-2">
+                  <p className="text-xs text-red-300">{ytError}</p>
+                  {ytNeedsScope ? (
+                    <button
+                      type="button"
+                      disabled={ytBusy}
+                      onClick={() => {
+                        setYtBusy(true)
+                        setYtError(null)
+                        void connectYouTube()
+                          .then(async () => {
+                            const { data } = await supabase.auth.getSession()
+                            const token = data.session?.provider_token
+                            if (token) await yt.addMinePlaylists(token)
+                            setYtNeedsScope(false)
+                          })
+                          .catch((err) =>
+                            setYtError(err instanceof Error ? err.message : t.ytLoadError),
+                          )
+                          .finally(() => setYtBusy(false))
+                      }}
+                      className="mt-1.5 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      <ListMusic size={12} /> {t.ytConnectYouTube}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
 
               {yt.playlists.length === 0 ? (
                 <p className="mt-3 px-2 py-3 text-sm text-white/60">{t.ytEmpty}</p>
