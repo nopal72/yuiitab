@@ -87,7 +87,7 @@ function FocusEditor({
 
 const LAYOUT_AREAS: Record<LayoutId, string> = {
   klasik: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
-  fokus: '"topright topright topright" "center center todo" "bottomleft bottomcenter todo"',
+  fokus: '"topright topright topright" "center center center" "bottomleft bottomcenter bottomright"',
   dashboard: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
   poster: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
 }
@@ -318,7 +318,11 @@ export default function NewTab() {
       </div>
 
       <div
-        style={{ gridArea: 'todo' }}
+        style={
+          effectiveLayout === 'fokus'
+            ? { position: 'absolute', right: 0, bottom: 0, zIndex: 10 }
+            : { gridArea: 'todo' }
+        }
         className="relative z-10 flex min-w-0 flex-col items-end gap-3 justify-self-end self-end p-5 pt-0 pl-0"
       >
         <CalendarPanel
