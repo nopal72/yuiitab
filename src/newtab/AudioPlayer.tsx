@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronDown,
   ChevronUp,
@@ -44,7 +44,7 @@ import { fetchRadioStations, type RadioStation } from '../lib/radioStations'
 import { fmt, useLanguage } from '../lib/i18n'
 import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
 import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
-import { getMusicFile } from '../lib/musicLibrary'
+import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -133,6 +133,51 @@ async function collectDroppedHandles(
   return out
 }
 
+async function collectDroppedFiles(
+  items: DataTransferItemList,
+): Promise<Array<{ file: File; relativePath: string }>> {
+  const out: Array<{ file: File; relativePath: string }> = []
+
+  async function walk(entry: FileSystemEntry, path: string): Promise<void> {
+    if (entry.isFile) {
+      const file = await new Promise<File | null>((resolve) => {
+        ;(entry as FileSystemFileEntry).file(
+          (f) => resolve(f),
+          () => resolve(null),
+        )
+      })
+      if (file && isAudioFile(file)) out.push({ file, relativePath: path })
+    } else if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader()
+      const children = await new Promise<FileSystemEntry[]>((resolve) => {
+        const all: FileSystemEntry[] = []
+        const read = () =>
+          reader.readEntries(
+            (entries) => {
+              if (entries.length > 0) {
+                all.push(...entries)
+                read()
+              } else {
+                resolve(all)
+              }
+            },
+            () => resolve(all),
+          )
+        read()
+      })
+      for (const child of children) {
+        await walk(child, `${path}/${child.name}`)
+      }
+    }
+  }
+
+  for (const item of Array.from(items)) {
+    const entry = item.webkitGetAsEntry()
+    if (entry) await walk(entry, entry.name)
+  }
+  return out
+}
+
 function bandLabel(freq: number): string {
   if (freq >= 1000) return `${(freq / 1000).toString().replace('.0', '')}kHz`
   return `${freq}Hz`
@@ -150,6 +195,10 @@ export default function AudioPlayer() {
   const [showEQ, setShowEQ] = useState(false)
   const [selectedPlaylist, setSelectedPlaylist] = useState<string>('all')
   const [playError, setPlayError] = useState<string | null>(null)
+  const [supportsFsAccess] = useState(
+    () => typeof window !== 'undefined' && 'showDirectoryPicker' in window,
+  )
+  const folderInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void loadPersistedEQ()
@@ -366,18 +415,29 @@ export default function AudioPlayer() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault()
-                void collectDroppedHandles(e.dataTransfer.items).then((handles) =>
-                  music.importHandles(handles),
-                )
+                void (async () => {
+                  const handles = await collectDroppedHandles(e.dataTransfer.items)
+                  if (handles.length > 0) {
+                    await music.importHandles(handles)
+                  } else {
+                    await music.importCopied(
+                      await collectDroppedFiles(e.dataTransfer.items),
+                    )
+                  }
+                })()
               }}
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-white/60">
-                  {fmt(t.photosLocalOnly, { count: music.tracks.length })}
+                  {fmt(t.musicLocalOnly, { count: music.tracks.length })}
                 </p>
                 <button
                   type="button"
-                  onClick={() => void music.pickFolder()}
+                  onClick={() =>
+                    supportsFsAccess
+                      ? void music.pickFolder()
+                      : folderInputRef.current?.click()
+                  }
                   disabled={music.busy}
                   className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-60"
                 >
@@ -392,6 +452,27 @@ export default function AudioPlayer() {
                     : t.chooseFolder}
                 </button>
               </div>
+              {!supportsFsAccess ? (
+                <input
+                  ref={folderInputRef}
+                  type="file"
+                  multiple
+                  accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wav"
+                  className="hidden"
+                  {...({ webkitdirectory: '' } as Record<string, string>)}
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []).filter(isAudioFile)
+                    void music.importCopied(
+                      files.map((file) => ({
+                        file,
+                        relativePath:
+                          (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+                      })),
+                    )
+                    e.target.value = ''
+                  }}
+                />
+              ) : null}
               <p className="mt-1.5 text-[11px] text-white/45">{t.dropFolderHint}</p>
               {music.error ? <p className="mt-2 text-xs text-red-300">{music.error}</p> : null}
               {playError ? <p className="mt-2 text-xs text-red-300">{playError}</p> : null}

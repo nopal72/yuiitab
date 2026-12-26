@@ -29,6 +29,8 @@ export interface MusicTrackRecord {
   favorite: boolean
   addedAt: number
   coverThumb: Blob | null
+  /** Hanya untuk lagu hasil impor salinan (fallback browser tanpa File System Access). */
+  blob?: Blob
 }
 
 export type MusicTrackMeta = MusicTrackRecord
@@ -473,11 +475,70 @@ export async function indexRoot(
   return { indexed, removed, permissionNeeded: false }
 }
 
+/**
+ * Impor salinan (fallback untuk browser tanpa showDirectoryPicker, mis. Brave):
+ * file disalin ke IndexedDB agar tetap bisa diputar persisten. rootId bukan
+ * folder asli melainkan penanda 'copied'; playlist tetap diturunkan dari path.
+ */
+export async function importCopiedEntries(
+  entries: Array<{ file: File; relativePath: string }>,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ added: number; skipped: number; errors: string[] }> {
+  const existing = await listMusicRecords()
+  const byFingerprint = new Map(existing.map((r) => [r.fingerprint, r]))
+  const byPath = new Map(existing.map((r) => [r.relativePath, r]))
+  const errors: string[] = []
+  let added = 0
+  let skipped = 0
+
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i]
+    onProgress?.(i + 1, entries.length)
+    const fp = fingerprint(entry.relativePath, entry.file)
+    if (byFingerprint.has(fp)) {
+      skipped++
+      continue
+    }
+    try {
+      const [tags, durationSec] = await Promise.all([readTags(entry.file), loadDuration(entry.file)])
+      const coverThumb = await makeCoverThumb(tags.picture)
+      const baseName = entry.file.name.replace(/\.[^.]+$/, '')
+      const previous = byPath.get(entry.relativePath)
+      const record: MusicTrackRecord = {
+        id: previous?.id ?? crypto.randomUUID(),
+        rootId: previous?.rootId ?? 'copied',
+        fingerprint: fp,
+        relativePath: entry.relativePath,
+        playlist: playlistOf(entry.relativePath),
+        name: entry.file.name,
+        title: tags.title?.trim() || baseName,
+        artist: tags.artist?.trim() || '',
+        album: tags.album?.trim() || '',
+        durationSec,
+        favorite: previous?.favorite ?? false,
+        addedAt: previous?.addedAt ?? Date.now(),
+        coverThumb,
+        blob: entry.file,
+      }
+      await runTx(TRACKS_STORE, 'readwrite', (store) => store.put(record))
+      added++
+    } catch (err) {
+      errors.push(`${entry.file.name}: ${err instanceof Error ? err.message : 'gagal diproses'}`)
+    }
+  }
+  if (added > 0) notifyMusicChanged()
+  return { added, skipped, errors }
+}
+
+export async function supportsDirectoryPicker(): Promise<boolean> {
+  return typeof window !== 'undefined' && 'showDirectoryPicker' in window
+}
+
 export async function listMusicRecords(): Promise<MusicTrackRecord[]> {
   const records = await runTx<MusicTrackRecord[]>(TRACKS_STORE, 'readonly', (store) => store.getAll()).catch(() => [])
   // Abaikan catatan lama (hasil salinan versi awal) yang tidak punya rootId.
   return records
-    .filter((r) => typeof r.rootId === 'string' && r.rootId)
+    .filter((r) => (typeof r.rootId === 'string' && r.rootId) || r.blob)
     .sort((a, b) => a.addedAt - b.addedAt)
 }
 
@@ -499,6 +560,11 @@ export async function deleteMusicTrack(id: string): Promise<void> {
  * Meminta izin baca bila sesi baru (harus dari gestur pengguna, mis. klik putar).
  */
 export async function getMusicFile(track: MusicTrackMeta): Promise<File> {
+  const stored = await runTx<MusicTrackRecord | undefined>(TRACKS_STORE, 'readonly', (store) =>
+    store.get(track.id),
+  ).catch(() => undefined)
+  if (stored?.blob) return stored.blob as File
+  if (track.blob) return track.blob as File
   const root = await getRoot(track.rootId)
   if (!root) throw new Error('music-root-missing')
   if (!(await ensureReadPermission(root.handle, true))) {

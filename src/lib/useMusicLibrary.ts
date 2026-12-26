@@ -4,6 +4,7 @@ import {
   addRootHandle,
   deleteMusicTrack,
   getRoot,
+  importCopiedEntries,
   indexRoot,
   listMusicRecords,
   listRoots,
@@ -110,6 +111,19 @@ export function useMusicLibrary() {
     [runBusy],
   )
 
+  const importCopied = useCallback(
+    (entries: Array<{ file: File; relativePath: string }>) =>
+      runBusy(async () => {
+        const result = await importCopiedEntries(entries, (done, total) =>
+          setProgress({ done, total }),
+        )
+        if (result.errors.length > 0) {
+          setError(result.errors.slice(0, 3).join(' '))
+        }
+      }),
+    [runBusy],
+  )
+
   const importHandles = useCallback(
     (handles: FileSystemDirectoryHandle[]) =>
       runBusy(async () => {
@@ -186,6 +200,7 @@ export function useMusicLibrary() {
     progress,
     error,
     pickFolder,
+    importCopied,
     importHandles,
     rescanRoot,
     reconnectRoot,

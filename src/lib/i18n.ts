@@ -137,6 +137,7 @@ export interface Messages {
   rescanFolder: string
   removeFolder: string
   musicPermissionDenied: string
+  musicLocalOnly: string
 }
 
 const en: Messages = {
@@ -251,6 +252,7 @@ const en: Messages = {
   rescanFolder: 'Rescan',
   removeFolder: 'Remove folder',
   musicPermissionDenied: 'Folder permission denied. Allow access to play music.',
+  musicLocalOnly: '{count} songs · only on this device',
 }
 
 const id: Messages = {
@@ -365,6 +367,7 @@ const id: Messages = {
   rescanFolder: 'Pindai ulang',
   removeFolder: 'Hapus folder',
   musicPermissionDenied: 'Izin folder ditolak. Izinkan akses untuk memutar musik.',
+  musicLocalOnly: '{count} lagu · hanya di perangkat ini',
 }
 
 const zh: Messages = {
@@ -479,6 +482,7 @@ const zh: Messages = {
   rescanFolder: '重新扫描',
   removeFolder: '移除文件夹',
   musicPermissionDenied: '文件夹权限被拒绝。请允许访问以播放音乐。',
+  musicLocalOnly: '{count} 首歌曲 · 仅保存在本设备',
 }
 
 const ja: Messages = {
@@ -593,6 +597,7 @@ const ja: Messages = {
   rescanFolder: '再スキャン',
   removeFolder: 'フォルダを削除',
   musicPermissionDenied: 'フォルダの権限が拒否されました。再生するにはアクセスを許可してください。',
+  musicLocalOnly: '{count} 曲 · このデバイスのみ',
 }
 
 const ko: Messages = {
@@ -707,6 +712,7 @@ const ko: Messages = {
   rescanFolder: '다시 스캔',
   removeFolder: '폴더 제거',
   musicPermissionDenied: '폴더 권한이 거부되었습니다. 재생하려면 접근을 허용하세요.',
+  musicLocalOnly: '{count}곡 · 이 기기에만 저장',
 }
 
 const jv: Messages = {
@@ -821,6 +827,7 @@ const jv: Messages = {
   rescanFolder: 'Pindai maneh',
   removeFolder: 'Busak folder',
   musicPermissionDenied: 'Ijin folder ditolak. Idinana akses kanggo muter musik.',
+  musicLocalOnly: '{count} lagu · mung ing piranti iki',
 }
 
 const su: Messages = {
@@ -935,6 +942,7 @@ const su: Messages = {
   rescanFolder: 'Pindai deui',
   removeFolder: 'Hapus folder',
   musicPermissionDenied: 'Idin folder ditolak. Idinkeun aksés pikeun muter musik.',
+  musicLocalOnly: '{count} lagu · ngan di alat ieu',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su }
