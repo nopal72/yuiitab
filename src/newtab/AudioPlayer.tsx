@@ -356,6 +356,26 @@ export default function AudioPlayer() {
     return () => window.removeEventListener('message', onMessage)
   }, [ytPlaying, ytSelected, ytIndex, yt])
 
+  // Segarkan daftar lagu otomatis bila cache-nya sudah tua (>1 menit),
+  // supaya lagu yang baru ditambah ke playlist YouTube ikut muncul.
+  const ytAutoRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (tab !== 'youtube' || !ytSelected) return
+    const stale =
+      !ytSelected.tracks ||
+      ytSelected.tracks.length === 0 ||
+      Date.now() - (ytSelected.tracksFetchedAt ?? 0) > 60_000
+    if (!stale) return
+    const key = `${ytSelected.id}:${ytSelected.tracksFetchedAt ?? 0}`
+    if (ytAutoRef.current.has(key)) return
+    ytAutoRef.current.add(key)
+    void yt.loadTracks(ytSelected.id).catch((err) => {
+      if (err instanceof YtApiError && err.code === 'quota') setYtError(t.ytQuotaError)
+      else if (err instanceof YtApiError && err.code === 'invalid-key') setYtError(t.ytInvalidKeyError)
+      else setYtError(t.ytLoadError)
+    })
+  }, [tab, ytSelected, yt, t])
+
   const nowPlayingTitle =
     engine.mode === 'radio'
       ? (engine.station?.name ?? 'Radio')
@@ -873,25 +893,23 @@ export default function AudioPlayer() {
                                 : playlist.tracks?.length ?? ''}
                             </span>
                           </button>
-                          {playlist.tracks ? (
-                            <button
-                              type="button"
-                              disabled={ytBusy}
-                              aria-label={t.rescanFolder}
-                              title={t.rescanFolder}
-                              onClick={() => {
-                                setYtBusy(true)
-                                setYtError(null)
-                                void yt
-                                  .loadTracks(playlist.id)
-                                  .catch((err) => setYtError(ytErrorText(err)))
-                                  .finally(() => setYtBusy(false))
-                              }}
-                              className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
-                            >
-                              <RefreshCw size={13} />
-                            </button>
-                          ) : null}
+                          <button
+                            type="button"
+                            disabled={ytBusy}
+                            aria-label={t.rescanFolder}
+                            title={t.rescanFolder}
+                            onClick={() => {
+                              setYtBusy(true)
+                              setYtError(null)
+                              void yt
+                                .loadTracks(playlist.id)
+                                .catch((err) => setYtError(ytErrorText(err)))
+                                .finally(() => setYtBusy(false))
+                            }}
+                            className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
+                          >
+                            <RefreshCw size={13} />
+                          </button>
                           <a
                             href={watchUrl(playlist.id)}
                             target="_blank"

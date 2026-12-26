@@ -62,7 +62,27 @@ export function useYoutube() {
       const id = parsePlaylistId(input)
       if (!id) throw new YtApiError('other', 'invalid playlist url')
       const existing = doc.playlists.find((p) => p.id === id)
-      if (existing) return existing
+      if (existing) {
+        // Sudah tersimpan: segarkan daftar lagunya (mungkin baru ditambah di YouTube).
+        if (!doc.apiKey) {
+          const feed = await fetchPlaylistFeed(id).catch(() => null)
+          if (feed && feed.tracks.length > 0) {
+            const refreshed: SavedPlaylist = {
+              ...existing,
+              title: feed.title || existing.title,
+              tracks: feed.tracks,
+              itemCount: feed.tracks.length,
+              tracksFetchedAt: Date.now(),
+            }
+            await persist({
+              ...doc,
+              playlists: doc.playlists.map((p) => (p.id === id ? refreshed : p)),
+            })
+            return refreshed
+          }
+        }
+        return existing
+      }
       let title = `Playlist ${id.slice(0, 8)}…`
       let itemCount = 0
       let tracks: SavedPlaylist['tracks'] = null
@@ -85,6 +105,7 @@ export function useYoutube() {
         itemCount,
         addedAt: Date.now(),
         tracks,
+        tracksFetchedAt: tracks ? Date.now() : 0,
       }
       await persist({ ...doc, playlists: [saved, ...doc.playlists] })
       return saved
@@ -105,7 +126,13 @@ export function useYoutube() {
           ...doc,
           playlists: doc.playlists.map((p) =>
             p.id === playlistId
-              ? { ...p, title: feed.title || p.title, tracks: feed.tracks, itemCount: feed.tracks.length }
+              ? {
+                  ...p,
+                  title: feed.title || p.title,
+                  tracks: feed.tracks,
+                  itemCount: feed.tracks.length,
+                  tracksFetchedAt: Date.now(),
+                }
               : p,
           ),
         })
@@ -115,7 +142,9 @@ export function useYoutube() {
       await persist({
         ...doc,
         playlists: doc.playlists.map((p) =>
-          p.id === playlistId ? { ...p, tracks, itemCount: tracks.length } : p,
+          p.id === playlistId
+            ? { ...p, tracks, itemCount: tracks.length, tracksFetchedAt: Date.now() }
+            : p,
         ),
       })
     },

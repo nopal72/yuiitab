@@ -29,6 +29,7 @@ export const savedPlaylistSchema = z.object({
   itemCount: z.number().default(0),
   addedAt: z.number(),
   tracks: z.array(ytTrackSchema).nullable().default(null),
+  tracksFetchedAt: z.number().default(0),
 })
 export type SavedPlaylist = z.infer<typeof savedPlaylistSchema>
 
