@@ -179,6 +179,8 @@ export interface Messages {
   ytLoadError: string
   ytEmbedNote: string
   ytUnavailable: string
+  ytPrevious: string
+  ytNext: string
 }
 
 const en: Messages = {
@@ -330,6 +332,8 @@ const en: Messages = {
   ytLoadError: 'Could not load that playlist. It may be private or removed.',
   ytEmbedNote: 'Plays in the official embedded player. Some videos cannot be embedded.',
   ytUnavailable: 'Unavailable in embed',
+  ytPrevious: 'Previous track',
+  ytNext: 'Next track',
 }
 
 const id: Messages = {
@@ -481,6 +485,8 @@ const id: Messages = {
   ytLoadError: 'Playlist itu tidak bisa dimuat. Mungkin privat atau sudah dihapus.',
   ytEmbedNote: 'Diputar di pemutar embed resmi. Beberapa video tidak bisa di-embed.',
   ytUnavailable: 'Tidak bisa di-embed',
+  ytPrevious: 'Lagu sebelumnya',
+  ytNext: 'Lagu berikutnya',
 }
 
 const zh: Messages = {
@@ -632,6 +638,8 @@ const zh: Messages = {
   ytLoadError: '无法加载该播放列表。它可能为私密或已被删除。',
   ytEmbedNote: '在官方嵌入播放器中播放。某些视频无法嵌入。',
   ytUnavailable: '无法嵌入',
+  ytPrevious: '上一首',
+  ytNext: '下一首',
 }
 
 const ja: Messages = {
@@ -783,6 +791,8 @@ const ja: Messages = {
   ytLoadError: 'そのプレイリストを読み込めませんでした。非公開か削除されている可能性があります。',
   ytEmbedNote: '公式の埋め込みプレーヤーで再生します。一部の動画は埋め込みできません。',
   ytUnavailable: '埋め込み不可',
+  ytPrevious: '前のトラック',
+  ytNext: '次のトラック',
 }
 
 const ko: Messages = {
@@ -934,6 +944,8 @@ const ko: Messages = {
   ytLoadError: '해당 재생목록을 불러올 수 없습니다. 비공개이거나 삭제되었을 수 있습니다.',
   ytEmbedNote: '공식 임베드 플레이어에서 재생됩니다. 일부 동영상은 임베드할 수 없습니다.',
   ytUnavailable: '임베드 불가',
+  ytPrevious: '이전 곡',
+  ytNext: '다음 곡',
 }
 
 const jv: Messages = {
@@ -1085,6 +1097,8 @@ const jv: Messages = {
   ytLoadError: 'Playlist kuwi ora bisa dimuat. Bisa uga privat utawa wis dibusak.',
   ytEmbedNote: 'Diputarke ing pamutar embed resmi. Sawetara video ora bisa di-embed.',
   ytUnavailable: 'Ora bisa di-embed',
+  ytPrevious: 'Lagu sadurunge',
+  ytNext: 'Lagu sabanjure',
 }
 
 const su: Messages = {
@@ -1236,6 +1250,8 @@ const su: Messages = {
   ytLoadError: 'Playlist éta teu tiasa dimuat. Panginten pribadi atanapi parantos dihapus.',
   ytEmbedNote: 'Dimaénkeun dina pamuter embed resmi. Sababaraha video teu tiasa di-embed.',
   ytUnavailable: 'Teu tiasa di-embed',
+  ytPrevious: 'Lagu saméméhna',
+  ytNext: 'Lagu salajengna',
 }
 
 const ms: Messages = {
@@ -1387,6 +1403,8 @@ const ms: Messages = {
   ytLoadError: 'Senarai main itu tidak dapat dimuatkan. Mungkin peribadi atau telah dipadamkan.',
   ytEmbedNote: 'Dimainkan dalam pemain benam rasmi. Sesetengah video tidak boleh dibenamkan.',
   ytUnavailable: 'Tidak boleh dibenamkan',
+  ytPrevious: 'Lagu sebelumnya',
+  ytNext: 'Lagu seterusnya',
 }
 
 const bbc: Messages = {
@@ -1538,6 +1556,8 @@ const bbc: Messages = {
   ytLoadError: 'Playlist i dang boi dimuat. Mungkin privat manang nunga dipundung.',
   ytEmbedNote: 'Diputa di pamutar embed resmi. Piga video dang boi di-embed.',
   ytUnavailable: 'Dang boi di-embed',
+  ytPrevious: 'Lagu na mulak',
+  ytNext: 'Lagu na parjolo',
 }
 
 const mad: Messages = {
@@ -1689,6 +1709,8 @@ const mad: Messages = {
   ytLoadError: 'Playlist jârèya ta bisa èlakè. Mungkin pribadi otaba ampon èbuang.',
   ytEmbedNote: 'Epoter è pemuter embed resmi. Bâdâ video sè ta bisa è-embed.',
   ytUnavailable: 'Ta bisa è-embed',
+  ytPrevious: 'Laghu sabellunna',
+  ytNext: 'Laghu salanjhângnga',
 }
 
 const tet: Messages = {
@@ -1840,6 +1862,8 @@ const tet: Messages = {
   ytLoadError: 'La bele tau playlist né. Bele privadu ka apaga ona.',
   ytEmbedNote: 'Toca iha jogu embed ofisiál. Vídiu balu la bele embed.',
   ytUnavailable: 'La bele embed',
+  ytPrevious: 'Kantiga uluk',
+  ytNext: 'Kantiga tuir',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su, ms, bbc, mad, tet }

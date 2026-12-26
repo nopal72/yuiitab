@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Search,
   Shuffle,
+  SkipBack,
   SkipForward,
   SlidersHorizontal,
   Star,
@@ -332,14 +333,17 @@ export default function AudioPlayer() {
     [ytShuffle],
   )
 
-  function playYt(playlistId: string, index: number) {
-    stopAll()
-    if (playlistId !== ytSelectedId) ytPlayedRef.current.clear()
-    ytPlayedRef.current.add(index)
-    setYtSelectedId(playlistId)
-    setYtIndex(index)
-    setYtPlaying(true)
-  }
+  const playYt = useCallback(
+    (playlistId: string, index: number) => {
+      stopAll()
+      if (playlistId !== ytSelectedId) ytPlayedRef.current.clear()
+      ytPlayedRef.current.add(index)
+      setYtSelectedId(playlistId)
+      setYtIndex(index)
+      setYtPlaying(true)
+    },
+    [ytSelectedId],
+  )
 
   // Sumber audio lain (radio/lokal/noise) mengambil alih: embed YouTube berhenti.
   const [prevEngineMode, setPrevEngineMode] = useState(engine.mode)
@@ -365,10 +369,20 @@ export default function AudioPlayer() {
         return
       }
       if (!data || typeof data !== 'object') return
-      const msg = data as { event?: string; info?: { playerState?: number }; data?: number }
+      const msg = data as {
+        event?: string
+        info?: number | { playerState?: number; playbackState?: number }
+        data?: number
+      }
       const tracks = ytSelected?.tracks
       if (!tracks || tracks.length === 0) return
-      if (msg.event === 'onStateChange' && msg.info?.playerState === 0) {
+      // Player mengirim state sebagai angka langsung pada info (bukan objek)
+      // untuk onStateChange versi postMessage — terima keduanya.
+      const playerState =
+        typeof msg.info === 'number'
+          ? msg.info
+          : (msg.info?.playerState ?? msg.info?.playbackState)
+      if (msg.event === 'onStateChange' && playerState === 0) {
         const next = nextYtIndex(tracks, ytIndex)
         if (next >= 0) {
           ytPlayedRef.current.add(next)
@@ -394,6 +408,25 @@ export default function AudioPlayer() {
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [ytPlaying, ytSelected, ytIndex, yt, ytShuffle, nextYtIndex])
+
+  // Fallback auto-lanjut berbasis durasi: kanal postMessage player tidak
+  // selalu hidup dari origin extension, jadi bila durasi lagu diketahui
+  // (jalur API key), majukan antrean lewat timer setelah lagu selesai.
+  useEffect(() => {
+    if (!ytPlaying || !ytSelected?.tracks) return
+    const current = ytSelected.tracks[ytIndex]
+    if (!current || current.durationSec === null) return
+    const timer = window.setTimeout(
+      () => {
+        const tracks = ytSelected.tracks
+        if (!tracks) return
+        const next = nextYtIndex(tracks, ytIndex)
+        if (next >= 0) playYt(ytSelected.id, next)
+      },
+      (current.durationSec + 3) * 1000,
+    )
+    return () => window.clearTimeout(timer)
+  }, [ytPlaying, ytSelected, ytIndex, ytShuffle, nextYtIndex, playYt])
 
   // Segarkan daftar lagu otomatis bila cache-nya sudah tua (>1 menit),
   // supaya lagu yang baru ditambah ke playlist YouTube ikut muncul.
@@ -994,7 +1027,53 @@ export default function AudioPlayer() {
 
                   {ytSelected ? (
                     <div className="mt-3">
-                      <div className="mb-2 flex justify-end">
+                      <div className="mb-2 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            aria-label={t.ytPrevious}
+                            title={t.ytPrevious}
+                            disabled={
+                              !ytSelected.tracks ||
+                              ytSelected.tracks.findLastIndex(
+                                (tr, i) => i < ytIndex && tr.embeddable,
+                              ) < 0
+                            }
+                            onClick={() => {
+                              const tracks = ytSelected.tracks
+                              if (!tracks) return
+                              const prev = tracks.findLastIndex(
+                                (tr, i) => i < ytIndex && tr.embeddable,
+                              )
+                              if (prev >= 0) playYt(ytSelected.id, prev)
+                            }}
+                            className="rounded-full bg-white/10 p-2 text-white/80 transition hover:bg-white/20 disabled:opacity-40"
+                          >
+                            <SkipBack size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t.ytNext}
+                            title={t.ytNext}
+                            disabled={
+                              !ytSelected.tracks ||
+                              (ytShuffle
+                                ? ytSelected.tracks.filter((tr) => tr.embeddable).length < 2
+                                : !ytSelected.tracks.some(
+                                    (tr, i) => i > ytIndex && tr.embeddable,
+                                  ))
+                            }
+                            onClick={() => {
+                              const tracks = ytSelected.tracks
+                              if (!tracks) return
+                              const next = nextYtIndex(tracks, ytIndex)
+                              if (next >= 0) playYt(ytSelected.id, next)
+                            }}
+                            className="rounded-full bg-white/10 p-2 text-white/80 transition hover:bg-white/20 disabled:opacity-40"
+                          >
+                            <SkipForward size={14} />
+                          </button>
+                        </div>
                         <button
                           type="button"
                           onClick={() => setYtShuffle((v) => !v)}
@@ -1017,7 +1096,6 @@ export default function AudioPlayer() {
                               ytSelected.tracks && ytSelected.tracks.length > 0
                                 ? embedVideoUrl(
                                     ytSelected.tracks[ytIndex]?.videoId ?? ytSelected.tracks[0].videoId,
-                                    window.location.origin,
                                   )
                                 : embedPlaylistUrl(ytSelected.id, ytIndex, true, window.location.origin)
                             }
