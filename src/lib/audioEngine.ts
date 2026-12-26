@@ -380,14 +380,18 @@ function ensureGraph(): Graph {
   oceanFilter.type = 'lowpass'
   oceanFilter.frequency.value = 480
   const oceanSrc = loopSource(ctx, makeNoiseBuffer(ctx, 'brown'))
-  oceanSrc.connect(oceanFilter).connect(layerGains.ocean)
+  // LFO menumpang pada swellGain SEBELUM layerGain: saat slider lapisan 0,
+  // layerGain menutup penuh sehingga tidak ada kebocoran bunyi ombak.
+  const swellGain = ctx.createGain()
+  swellGain.gain.value = 0.55
+  oceanSrc.connect(oceanFilter).connect(swellGain).connect(layerGains.ocean)
   oceanSrc.start()
   const lfo = ctx.createOscillator()
   lfo.frequency.value = 0.07
   lfo.type = 'sine'
   const lfoDepth = ctx.createGain()
-  lfoDepth.gain.value = 0.18
-  lfo.connect(lfoDepth).connect(layerGains.ocean.gain)
+  lfoDepth.gain.value = 0.3
+  lfo.connect(lfoDepth).connect(swellGain.gain)
   lfo.start()
 
   // Hutan
