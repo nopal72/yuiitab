@@ -106,8 +106,12 @@ export function embedPlaylistUrl(
 }
 
 export function watchUrl(playlistId: string, videoId?: string): string {
-  const params = new URLSearchParams({ list: playlistId })
-  if (videoId) params.set('v', videoId)
+  // Tanpa `v=`, URL watch?list=… ditolak YouTube ("not currently available
+  // on this device") — untuk membuka playlist gunakan /playlist?list=….
+  if (!videoId) {
+    return `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`
+  }
+  const params = new URLSearchParams({ list: playlistId, v: videoId })
   return `https://www.youtube.com/watch?${params.toString()}`
 }
 
