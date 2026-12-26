@@ -1,92 +1,100 @@
 # YuiiTab
 
-YuiiTab adalah halaman New Tab untuk Chromium (target utama: Brave), terinspirasi oleh Momentum. Ia menampilkan jam, sapaan, latar yang berganti setiap hari, pin web favoritmu, dan tugas hari ini — sebenarnya hal-hal kecil yang sama seperti new tab pada umumnya. Bedanya ada pada detailnya.
+YuiiTab is a New Tab page for Chromium (Brave first), inspired by Momentum. It shows the clock, a greeting, a background that changes every day, your favourite links, and today's tasks — pretty much the same small things as any new tab page. The difference is in the details.
 
-Ada kalender libur Indonesia, empat layout yang bisa diganti kapan saja, dan antarmuka dalam tujuh bahasa, termasuk Basa Jawa dan Basa Sunda. Ada juga pemutar musik yang tinggal di halaman yang sama dengan tugas-tugasmu: folder musik di komputermu sendiri, radio internet, dan suara alam yang dihasilkan langsung di browser. Bagian terakhir ini mungkin yang paling tidak terduga dari sebuah halaman tab baru.
+There is a calendar of Indonesian holidays, four layouts you can switch between whenever you like, and an interface in seven languages, including Javanese and Sundanese. There is also a music player living on the same page as your tasks: a folder of music on your own computer, internet radio, and nature sounds generated right in the browser. That last part is perhaps the most unexpected thing about a new tab page.
 
-Semua data pribadimu — tugas, pin, kegiatan kalender, foto, dan musik — tersimpan di browsermu sendiri. Tidak ada analytics, iklan, atau pelacak.
+All of your personal data — tasks, pins, calendar events, photos, and music — stays in your own browser. No analytics, no ads, no trackers.
 
-## Tangkapan Layar
+## Screenshots
 
-![Halaman utama YuiiTab: jam, sapaan, pencarian, fokus, pin, widget kanan atas, kalender, dan tugas](docs/screenshots/main.jpg)
-*Halaman utama — tema Alam, layout Klasik, kalender di atas panel tugas.*
+![The YuiiTab home page: clock, greeting, search, focus, pins, top-right widgets, calendar, and tasks](docs/screenshots/main.jpg)
+*Home page — Alam theme, Classic layout, calendar above the task panel.*
 
-![Panel Pengaturan: tema latar, layout, foto saya lokal, bahasa, dan akun](docs/screenshots/settings.jpg)
-*Pengaturan (gear ⚙) — tema latar, empat layout, Foto Saya lokal, bahasa, dan akun.*
+![The Settings panel: background theme, layout, local photos, language, and account](docs/screenshots/settings.jpg)
+*Settings (gear ⚙) — background theme, four layouts, local photos, language, and account.*
 
-![Panel audio dengan daftar stasiun radio lofi dan preset SomaFM](docs/screenshots/audio.jpg)
-*Musik & Alam — panel audio dengan radio lofi (Radio Browser + preset SomaFM), mixer suara alam, perpustakaan folder musik lokal, dan EQ 5-band.*
+![The audio panel with a list of lofi radio stations and SomaFM presets](docs/screenshots/audio.jpg)
+*Music & Nature — the audio panel with lofi radio (Radio Browser + SomaFM presets), a nature-sound mixer, a local music folder library, and a 5-band EQ.*
 
-![Layout Fokus dengan jam besar di tengah dan rail pin ikon-saja](docs/screenshots/fokus.jpg)
-*Layout Fokus — jam mendominasi, pin menjadi rail ikon.*
+![The Focus layout with a large central clock and an icon-only pin rail](docs/screenshots/fokus.jpg)
+*Focus layout — the clock fills the centre, pins become an icon rail.*
 
-![Layout Poster dengan jam rata kiri di bawah](docs/screenshots/poster.jpg)
-*Layout Poster — blok jam-sapaan-fokus rata kiri bawah ala majalah.*
+![The Poster layout with the clock and greeting aligned bottom-left](docs/screenshots/poster.jpg)
+*Poster layout — the clock-greeting-focus block sits bottom-left, magazine style.*
 
-## Fitur
+## Features
 
-### Musik & Suara
+### Music & Sounds
 
-Sebagian besar halaman tab baru berhenti di wallpaper dan daftar tugas. Musik biasanya tinggal di aplikasi lain, yang berarti kamu harus berpindah-pindah hanya untuk menyalakan lagu menemani bekerja. Karena itu YuiiTab membawa pemutarnya ke halaman yang sama, lewat tombol **Musik & Alam** di kiri bawah. Ada tiga tab di dalamnya:
+Most new tab pages stop at a wallpaper and a task list. Music usually lives in another app, which means switching back and forth just to put a song on while you work. So YuiiTab brings the player onto the same page, behind the **Music & Nature** button at the bottom-left. Inside there are three tabs:
 
-- **Perpustakaan lokal** — pilih folder tempat kamu menyimpan musik, dan YuiiTab menyusunnya menjadi daftar putar: judul, artis, dan cover diambil dari tag file (ID3v2/ID3v1/FLAC), sedangkan subfoldermu menjadi playlist sendiri-sendiri. Di Chrome dan Edge, file tidak perlu disalin — YuiiTab cukup mengingat foldernya dan membaca lagu langsung dari disk saat diputar. Di Brave, yang tidak menyediakan cara itu, file disimpan hanya di storage browsermu sendiri. Bagaimanapun jalurnya, musikmu tidak pernah diunggah ke mana pun, dan lagu yang kamu tambahkan di Explorer akan ikut muncul setelah folder dipindai ulang. Ada juga tombol **Acak** untuk satu klik lagu acak dari playlist yang sedang kamu buka, dan tanda ★ untuk lagu favorit
-- **Radio** — stasiun-stasiun lofi, chillhip, dan ambient dari Radio Browser API (gratis, tanpa API key; hanya stream HTTPS yang lolos pemeriksaan) beserta preset SomaFM. Bila sebuah stream mati di tengah jalan, YuiiTab berpindah ke stasiun berikutnya
-- **Suara Alam** — hujan (dengan petir acak), ombak, hutan, dan kafe, dihasilkan langsung oleh WebAudio tanpa file audio apa pun, jadi ia tetap bekerja saat kamu offline. Ada empat preset siap pakai: *Hujan Kafe*, *Pantai Pagi*, *Fokus Hutan*, dan *Hujan Tenang*
+- **Local library** — pick the folder where you keep your music, and YuiiTab arranges it into playlists: titles, artists, and covers come from the file tags (ID3v2/ID3v1/FLAC), while your subfolders become playlists of their own. On Chrome and Edge the files don't need to be copied at all — YuiiTab simply remembers the folder and reads each song straight from disk when you play it. On Brave, which doesn't offer that, files are stored only in your own browser storage. Either way, your music is never uploaded anywhere, and songs you add in your file manager show up after the folder is rescanned. There's also a **Shuffle** button for one click of a random song from the playlist you're viewing, and a ★ for favourites
+- **Radio** — lofi, chillhop, and ambient stations from the Radio Browser API (free, no API key; only HTTPS streams that pass a health check), along with SomaFM presets. If a stream dies midway, YuiiTab moves on to the next station
+- **Nature Sounds** — rain (with occasional distant thunder), ocean, forest, and café, generated directly with WebAudio without any audio files, so they keep working offline. Four ready-made presets are included: *Rainy Café*, *Morning Beach*, *Forest Focus*, and *Calm Rain*
 
-Ketiganya berbagi satu rantai audio yang sama, lengkap dengan EQ lima band (preset bawaan plus Custom yang kamu simpan sendiri) dan limiter agar suara tidak pecah. Radio sengaja melewati EQ supaya stream terdengar apa adanya. Saat musik bermain, pemutar mini tetap terlihat di halaman, tombol media di keyboard atau sistem operasi menampilkan judul lagu, dan timer fokus di kanan atas terhubung dengannya: mulai fokus, musik ikut mulai; jeda, musik ikut memudar.
+All three share one audio chain, complete with a five-band EQ (built-in presets, plus a Custom setting of your own) and a limiter so nothing clips. Radio deliberately bypasses the EQ so streams sound as they are. While music plays, a mini player stays on the page, media keys and OS controls show the track title, and the focus timer in the top-right is connected to it: start focusing and the music starts with you; pause and it fades out.
 
-### Latar & Tema
-- **7 tema kurasi**, masing-masing 12 foto 1920px:
-  - **Alam** — foto alam dari Unsplash
-  - **Anime 4K** — ilustrasi anime scenery dari Wallhaven
-  - **Ghibli** — suasana Studio Ghibli dari Wallhaven
-  - **Frieren** — perjalanan Frieren dari Wallhaven
-  - **Kota Malam** — arsitektur & jalanan kota (Unsplash)
-  - **Antariksa** — nebula, galaksi, aurora (NASA, domain publik, terverifikasi ≥2560px)
-  - **Minimal** — komposisi sepi dan tekstur tenang (Unsplash)
-- **Foto Saya** — tema kedelapan: upload fotomu sendiri (drag & drop, otomatis dikompresi), disimpan hanya di IndexedDB perangkat ini; bisa ditandai favorit untuk rotasi
-- Rotasi otomatis **berubah setiap hari**, plus tombol acak / sebelumnya / berikutnya; pilihan manual tersimpan per hari
-- Mikro-kredit fotografer tampil sopan di pojok kiri bawah
+### Backgrounds & Themes
 
-### Layout
-Empat preset susunan yang bisa diganti kapan saja dari panel gear ⚙:
+- **7 curated themes**, 12 photos each at 1920px:
+  - **Alam** — nature photography from Unsplash
+  - **Anime 4K** — anime scenery illustrations from Wallhaven
+  - **Ghibli** — Studio Ghibli atmospheres from Wallhaven
+  - **Frieren** — Frieren's journey from Wallhaven
+  - **Kota Malam** — city architecture and streets at night (Unsplash)
+  - **Antariksa** — nebulae, galaxies, and auroras (NASA, public domain, verified ≥2560px)
+  - **Minimal** — quiet compositions and calm textures (Unsplash)
+- **Foto Saya (My Photos)** — an eighth theme: your own photos (drag & drop, automatically compressed), stored only in this device's IndexedDB; any of them can be starred for the rotation
+- The background **changes every day** on its own, with shuffle / previous / next buttons when you want a different one; a manual pick is remembered for the day
+- A small photographer credit sits discreetly in the bottom-left corner
 
-- **Klasik** — seimbang seperti Momentum (jam tengah, pin kiri, tugas kanan bawah)
-- **Fokus** — jam besar mendominasi tengah layar, rail pin menjadi ikon-saja
-- **Dashboard** — panel tugas besar memanjang di kolom kanan
-- **Poster** — jam rata kiri bawah ala poster majalah
+### Layouts
 
-Di layar sempit (<1024px) semua layout otomatis memakai susunan responsif yang aman (rail ikon-saja, widget ringkas).
+Four arrangements you can switch between any time from the gear ⚙ panel:
 
-### Produktivitas Sehari-hari
-- **Pin web** di rail kiri — tambah dari URL apa pun (judul otomatis dari domain, favicon situs), ubah/hapus saat hover, terbuka di tab yang sama; bawaan awal: YouTube, Gmail, Google Drive, GitHub
-- **Pencarian Google** di pill tengah — ketik kata kunci untuk mencari, atau ketik domain untuk langsung menuju situs
-- **Fokus hari ini** — satu baris tujuan terjawab harian tepat di bawah jam, klik untuk mengubah
-- **Tugas hari ini** — panel kanan bawah ala Task Inbox Momentum: tambah (Enter), centang selesai, hapus; tugas belum selesai otomatis terbawa ke hari berikutnya
-- **Widget kanan atas** — timer fokus harian (*Focused Today*, klik untuk mulai/jeda), tanggal hari ini, dan cuaca (Open-Meteo; meminta izin lokasi browser, fallback IP/Semarang)
+- **Classic** — balanced, like Momentum (clock centre, pins left, tasks bottom-right)
+- **Focus** — a large clock takes over the centre of the screen, and the pin rail becomes icons only
+- **Dashboard** — a tall task panel runs down the right-hand column
+- **Poster** — the clock sits bottom-left, magazine style
 
-### Kalender
-- Klik widget tanggal di kanan atas membuka panel kalender di sisi kanan, tepat di atas panel tugas (bisa diciutkan, statusnya tersimpan)
-- **Tanggal merah Indonesia** lengkap untuk 2026 (termasuk cuti bersama SKB 3 Menteri seperti 18 Agustus & 24 Desember) — dibundel dari dayoffapi, Minggu juga merah
-- **Input kegiatan per tanggal** (judul + jam opsional), titik penanda di grid, hapus per item
-- Tanggal Hijriah tampil di panel detail via kalender Islam bawaan browser
+On narrow screens (<1024px) every layout falls back to a safe responsive arrangement (icon-only rail, compact widgets).
 
-### Bahasa (7)
-Antarmuka tersedia dalam **Bahasa Indonesia, English, 中文 (简体), 日本語, 한국어, Basa Jawa, dan Basa Sunda** — dipilih dari gear ⚙ → Bahasa, tersimpan permanen, dan langsung diterapkan (termasuk sapaan waktu, format jam per locale, dan atribut `lang` dokumen). Deteksi otomatis browser dipakai hanya saat pertama kali.
+### Everyday Productivity
 
-### Login Google (opsional)
-Tombol **Masuk dengan Google** memakai Supabase Auth (OAuth PKCE) untuk sesi/akun. Fitur inti (tema, tugas, pin, kalender, musik) tetap berfungsi penuh tanpa login dan tanpa koneksi internet (kecuali cuaca & radio yang memang butuh jaringan).
+- **Web pins** in the left rail — add any URL (title from the domain, site favicon), edit or remove on hover, opens in the same tab; sensible defaults: YouTube, Gmail, Google Drive, GitHub
+- **Google search** in the centre pill — type keywords to search, or a domain to go straight there
+- **Today's focus** — one line for your daily intention, right under the clock; click to edit
+- **Today's tasks** — a panel in the bottom-right, Momentum Task Inbox style: add (Enter), tick off, remove; unfinished tasks carry over to the next day automatically
+- **Top-right widgets** — a daily focus timer (*Focused Today*, click to start/pause), today's date, and weather (Open-Meteo; asks the browser for location permission, with IP/Semarang fallback)
 
-## Cara Menggunakan
+### Calendar
 
-### Pasang dari rilis (paling mudah)
-1. Unduh file zip rilis terbaru dari halaman **Releases** repo ini, lalu ekstrak
-2. Di Brave/Chrome buka `brave://extensions` → aktifkan **Developer mode**
-3. Klik **Load unpacked** → pilih folder hasil ekstrak (yang berisi `manifest.json`)
-4. Buka tab baru — YuiiTab langsung aktif menggantikan halaman New Tab
+- Clicking the date widget at the top-right opens the calendar panel on the right side, just above the task panel (it can be collapsed, and that choice is remembered)
+- A complete set of **Indonesian public holidays for 2026** (including joint-leave days such as 18 August & 24 December) — bundled from dayoffapi, with Sundays in red too
+- **Per-date events** (title + optional time), a dot marker on the grid, remove per item
+- The Hijri date shows in the detail panel via the browser's built-in Islamic calendar
 
-### Pasang dari kode sumber
-Butuh Node.js ≥20.19 (atau ≥22.12) dan npm:
+### Languages (7)
+
+The interface is available in **Bahasa Indonesia, English, 中文 (简体), 日本語, 한국어, Basa Jawa, and Basa Sunda** — picked from gear ⚙ → Language, saved permanently, and applied immediately (including time-of-day greetings, per-locale clock formats, and the document `lang` attribute). Browser detection is used only on the first run.
+
+### Google Sign-In (optional)
+
+The **Sign in with Google** button uses Supabase Auth (OAuth PKCE) for your session/account. Core features (themes, tasks, pins, calendar, music) work fully without signing in, and without an internet connection (except weather and radio, which naturally need the network).
+
+## Getting Started
+
+### Install from a release (easiest)
+
+1. Download the latest release zip from this repo's **Releases** page and extract it
+2. In Brave/Chrome open `brave://extensions` → turn on **Developer mode**
+3. Click **Load unpacked** → choose the extracted folder (the one containing `manifest.json`)
+4. Open a new tab — YuiiTab takes over the New Tab page right away
+
+### Install from source
+
+Needs Node.js ≥20.19 (or ≥22.12) and npm:
 
 ```powershell
 git clone https://github.com/nopal72/yuiitab.git
@@ -95,73 +103,74 @@ npm install
 npm run build
 ```
 
-Hasil build ada di folder `dist/` — muat folder itu lewat **Load unpacked** seperti langkah di atas. Perintah lain:
+The build lands in `dist/` — load that folder with **Load unpacked** as above. Other commands:
 
 ```powershell
-npm run dev        # pengembangan dengan HMR
-npm run typecheck  # pemeriksaan tipe TypeScript
+npm run dev        # development with HMR
+npm run typecheck  # TypeScript type checking
 npm run lint       # lint (oxlint)
 ```
 
-### Opsional: aktifkan login Google & cuaca sejak rakitan sendiri
-Build dari sumber membaca file `.env` (salin dari `.env.example`):
+### Optional: enable Google sign-in & weather in your own build
 
-- `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` — dari project Supabase milikmu sendiri (Authentication → Providers → Google diaktifkan dengan OAuth client bertipe Web; URL redirect yang diizinkan: `https://<ID-extension>.chromiumapp.org/**`). Tanpa ini, tombol login menampilkan pesan ramah dan seluruh fitur lokal tetap jalan
-- `VITE_GOOGLE_CLIENT_ID` — dibaca manifest saat build (`npm run build` ulang setelah mengisinya)
+A source build reads a `.env` file (copy from `.env.example`):
 
-## Ringkasan Penggunaan Harian
+- `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` — from your own Supabase project (Authentication → Providers → Google enabled with an OAuth client of type Web; allowed redirect URL: `https://<extension-id>.chromiumapp.org/**`). Without these, the sign-in button shows a friendly message and every local feature still works
+- `VITE_GOOGLE_CLIENT_ID` — read into the manifest at build time (run `npm run build` again after filling it in)
 
-| Kebutuhan | Di mana |
+## Daily Use at a Glance
+
+| What you need | Where |
 |---|---|
-| Ganti tema / upload foto / ganti layout / bahasa / akun | Gear ⚙ kanan atas → Pengaturan |
-| Ganti wallpaper saat itu juga | Tombol ‹ › 🔀 kiri bawah |
-| Tambah situs favorit | **+ Tambah tautan** di rail kiri |
-| Cari / langsung ke situs | Pill pencarian tengah (Enter) |
-| Tulis tujuan hari ini | Baris bergaris di bawah jam |
-| Tambah & centang tugas | Panel **Tugas Hari Ini** kanan bawah |
-| Lihat/tambah kegiatan | Klik widget tanggal kanan atas, atau panel kalender di atas tugas |
-| Mulai sesi fokus + musik | Klik lingkaran fokus kanan atas, atau tombol **Musik & Alam** |
-| Putar musik dari folder sendiri | **Musik & Alam → Perpustakaan → Pilih Folder Musik**, lalu klik lagu atau **Acak** |
-| Ganti bahasa | Gear ⚙ → Bahasa |
+| Change theme / upload photos / switch layout / language / account | Gear ⚙ top-right → Settings |
+| Change the wallpaper right now | ‹ › 🔀 buttons bottom-left |
+| Add a favourite site | **+ Add link** in the left rail |
+| Search / go straight to a site | Centre search pill (Enter) |
+| Write today's intention | The underlined line under the clock |
+| Add & tick off tasks | **Today's Tasks** panel, bottom-right |
+| See/add events | Click the date widget top-right, or the calendar panel above tasks |
+| Start a focus session + music | Click the focus circle top-right, or the **Music & Nature** button |
+| Play music from your own folder | **Music & Nature → Library → Choose Music Folder**, click a song or **Shuffle** |
+| Change language | Gear ⚙ → Language |
 
-Data bersifat **local-first**: halaman selalu dirender dari chrome.storage.local + IndexedDB (foto & musik lokal) tanpa menunggu jaringan. Bila kamu login Google, tugas/pin/kegiatan kalender **tersinkron teks-saja** ke Supabase milikmu sendiri dan bisa dimatikan per kategori di Pengaturan → Data & Privasi (Kalender default mati). File foto dan musik **tidak pernah** ikut tersinkron ke mana pun.
+Data is **local-first**: the page always renders from chrome.storage.local + IndexedDB (local photos & music) without waiting for the network. If you sign in with Google, tasks/pins/calendar events **sync as text only** to your own Supabase, and each category can be turned off in Settings → Data & Privacy (Calendar is off by default). Photo and music files **never** sync anywhere.
 
-## Privasi
+## Privacy
 
-- Foto yang kamu upload (tema Foto Saya) dan file musik dari foldermu **tidak pernah meninggalkan perangkatmu** — tidak ke cloud, tidak ke repo, tidak ke mana pun; sengaja begitu agar proyek open-source ini tidak pernah menampung data pengguna. Di Chrome/Edge musik hanya diindeks sebagai referensi folder; di Brave salinannya pun hanya berada di IndexedDB profil browsermu sendiri
-- Tidak ada analytics/telemetry pihak ketiga; panggilan jaringan hanya ke: Supabase (login, bila dikonfigurasi), Open-Meteo + BigDataCloud/ipapi (cuaca), Radio Browser API + stream stasiun (musik), layanan favicon Google & Simple Icons (ikon pin), dan DNS-over-HTTPS tidak dipakai
-- Izin lokasi untuk cuaca hanya dipakai mengambil koordinat; penolakanmu dihormati dengan fallback IP/Semarang dan tidak ditanya ulang selama 7 hari
+- Photos you upload (the Foto Saya theme) and music files from your folder **never leave your device** — not to the cloud, not to this repo, nowhere; that is deliberate, so this open-source project never holds user data. On Chrome/Edge music is indexed as a folder reference; on Brave even the copy lives only in your browser profile's IndexedDB
+- No third-party analytics/telemetry; network calls go only to: Supabase (sign-in, if configured), Open-Meteo + BigDataCloud/ipapi (weather), the Radio Browser API + station streams (music), and Google & Simple Icons favicon services (pin icons). No DNS-over-HTTPS
+- Location permission for weather is used only to get coordinates; a refusal is respected with an IP/Semarang fallback and is not asked again for 7 days
 
-## Teknologi
+## Tech Stack
 
-React 19 + TypeScript + Vite + `@crxjs/vite-plugin` (Manifest V3, `chrome_url_overrides.newtab`), Tailwind CSS v4, Zustand, Zod, Supabase-js, WebExtension Polyfill, font Plus Jakarta Sans ter-bundle lokal.
+React 19 + TypeScript + Vite + `@crxjs/vite-plugin` (Manifest V3, `chrome_url_overrides.newtab`), Tailwind CSS v4, Zustand, Zod, Supabase-js, WebExtension Polyfill, and the Plus Jakarta Sans font bundled locally.
 
-Struktur inti:
+Core structure:
 
 ```
 src/
-  newtab/      halaman New Tab (grid zona layout, panel, modal kalender)
-  lib/         i18n (7 bahasa), audio engine, storage, hooks fitur
-  data/        tema & foto, dataset libur Indonesia, quote
-scripts/       pengunduh kurasi tema (Wallhaven/Picsum/NASA) & dataset libur
-public/        foto tema (WebP 1920px) & font
-docs/          checklist manual & kredit tema
+  newtab/      the New Tab page (layout zone grid, panels, calendar modal)
+  lib/         i18n (7 languages), audio engine, storage, feature hooks
+  data/        themes & photos, Indonesian holiday dataset, quotes
+scripts/       theme curation downloaders (Wallhaven/Picsum/NASA) & holiday dataset
+public/        theme photos (WebP 1920px) & fonts
+docs/          manual checklist & theme credits
 ```
 
-## Kredit & Lisensi Aset
+## Asset Credits & Licensing
 
-- Tema **Alam, Kota Malam, Minimal**: foto Unsplash via Lorem Picsum — bebas lisensi, kredit fotografer di footer & `src/data/themes.ts`
-- Tema **Antariksa**: foto domain publik NASA — bebas lisensi
-- Tema **Anime 4K, Ghibli, Frieren**: kurasi Wallhaven (≥3840px, SFW) — **hak cipta tetap milik artis/studio aslinya**; bundel ini ditujukan untuk pemakaian pribadi. Kredit dan sumber artis per foto tercatat di `docs/THEME-CREDITS.md`
-- Quote harian berbahasa Inggris tampil apa adanya di semua locale
+- **Alam, Kota Malam, Minimal** themes: Unsplash photos via Lorem Picsum — freely licensed, photographer credits in the footer & `src/data/themes.ts`
+- **Antariksa**: NASA public-domain photos — freely licensed
+- **Anime 4K, Ghibli, Frieren**: Wallhaven curation (≥3840px, SFW) — **copyright remains with the original artists/studios**; this bundle is intended for personal use. Credits and per-photo artist sources are recorded in `docs/THEME-CREDITS.md`
+- The daily quote is shown in English, as-is, in every locale
 
 ## Roadmap
 
-- Sinkronisasi pengaturan (tema/bahasa/EQ) antar-device lewat tabel profil Supabase
-- Kegiatan berulang di kalender (mis. ulang tahun) dan dataset libur 2027+
-- Lokalisasi kutipan harian untuk bahasa lain
-- Rilis otomatis lewat GitHub Actions
+- Sync settings (theme/language/EQ) across devices via a Supabase profile table
+- Recurring calendar events (e.g. birthdays) and the 2027+ holiday dataset
+- Daily quote localisation for other languages
+- Automated releases through GitHub Actions
 
 ---
 
-Dibuat oleh [@nopal72](https://github.com/nopal72) — terima kasih sudah mampir. Kalau YuiiTab menemani harimu membuka tab baru, bintang di repo ini akan sangat membantu.
+Made by [@nopal72](https://github.com/nopal72) — thanks for stopping by. If YuiiTab keeps you company whenever you open a new tab, a star on this repo would really help.
