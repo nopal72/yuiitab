@@ -9,16 +9,31 @@ All of your personal data — tasks, pins, calendar events, photos, and music �
 ## Screenshots
 
 ![The YuiiTab home page: clock, greeting, search, focus, pins, top-right widgets, calendar, and tasks](docs/screenshots/main.jpg)
-*Home page — Alam theme, Classic layout, calendar above the task panel.*
+*Home page — Alam theme, Classic layout, with the calendar and task panels open on the right.*
+
+![The first-run onboarding: a welcome card over the blurred home page](docs/screenshots/onboarding.jpg)
+*First run — a short, skippable onboarding: language, theme, optional sign-in, and a first link or task.*
 
 ![The Settings panel: background theme, layout, local photos, language, and account](docs/screenshots/settings.jpg)
 *Settings (gear ⚙) — background theme, four layouts, local photos, language, and account.*
 
+![Settings scrolled to the Data & Privacy section: sync toggles, export/import, storage usage, and clear-local-data](docs/screenshots/settings-data.jpg)
+*Settings, continued — per-category sync toggles, JSON export/import, local storage usage, and clear-local-data.*
+
 ![The audio panel with a list of lofi radio stations and SomaFM presets](docs/screenshots/audio.jpg)
-*Music & Nature — the audio panel with lofi radio (Radio Browser + SomaFM presets), a nature-sound mixer, a local music folder library, and a 5-band EQ.*
+*Music & Nature — radio: lofi stations from the Radio Browser API plus SomaFM presets.*
+
+![The Nature Sounds tab with rain, ocean, forest, and café sliders and presets](docs/screenshots/noise.jpg)
+*Nature Sounds — a generative mixer (rain, ocean, forest, café) with presets; no audio files, works offline.*
+
+![The Library tab with demo playlists derived from subfolders, favourites, and a Shuffle button](docs/screenshots/library.jpg)
+*Local library — playlists formed from subfolders, favourites, and shuffle; demo tracks shown for illustration.*
 
 ![The Focus layout with a large central clock and an icon-only pin rail](docs/screenshots/fokus.jpg)
 *Focus layout — the clock fills the centre, pins become an icon rail.*
+
+![The Dashboard layout with a tall task panel running down the right column](docs/screenshots/dashboard.jpg)
+*Dashboard layout — a larger task panel in the right-hand column.*
 
 ![The Poster layout with the clock and greeting aligned bottom-left](docs/screenshots/poster.jpg)
 *Poster layout — the clock-greeting-focus block sits bottom-left, magazine style.*
