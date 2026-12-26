@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronDown,
   ChevronUp,
@@ -211,6 +211,8 @@ export default function AudioPlayer() {
   const ytAddBusy = ytBusyId !== null && !yt.playlists.some((p) => p.id === ytBusyId)
   const [ytError, setYtError] = useState<string | null>(null)
   const [ytIndex, setYtIndex] = useState(0)
+  const [ytShuffle, setYtShuffle] = useState(false)
+  const ytPlayedRef = useRef<Set<number>>(new Set())
   const [showYtKey, setShowYtKey] = useState(false)
   const [stations, setStations] = useState<RadioStation[]>([])
   const [stationsLoading, setStationsLoading] = useState(true)
@@ -310,8 +312,30 @@ export default function AudioPlayer() {
     return t.ytLoadError
   }
 
+  /** Indeks lagu berikutnya: acak yang belum diputar bila shuffle, else urut. */
+  const nextYtIndex = useCallback(
+    (tracks: Array<{ embeddable: boolean }>, from: number): number => {
+      if (ytShuffle) {
+        const candidates = [...tracks.keys()].filter(
+          (i) => i !== from && tracks[i].embeddable && !ytPlayedRef.current.has(i),
+        )
+        const pool =
+          candidates.length > 0
+            ? candidates
+            : [...tracks.keys()].filter((i) => i !== from && tracks[i].embeddable)
+        if (pool.length === 0) return -1
+        if (candidates.length === 0) ytPlayedRef.current.clear()
+        return pool[Math.floor(Math.random() * pool.length)]
+      }
+      return tracks.findIndex((tr, i) => i > from && tr.embeddable)
+    },
+    [ytShuffle],
+  )
+
   function playYt(playlistId: string, index: number) {
     stopAll()
+    if (playlistId !== ytSelectedId) ytPlayedRef.current.clear()
+    ytPlayedRef.current.add(index)
     setYtSelectedId(playlistId)
     setYtIndex(index)
     setYtPlaying(true)
@@ -345,8 +369,11 @@ export default function AudioPlayer() {
       const tracks = ytSelected?.tracks
       if (!tracks || tracks.length === 0) return
       if (msg.event === 'onStateChange' && msg.info?.playerState === 0) {
-        const next = tracks.findIndex((tr, i) => i > ytIndex && tr.embeddable)
-        if (next >= 0) setYtIndex(next)
+        const next = nextYtIndex(tracks, ytIndex)
+        if (next >= 0) {
+          ytPlayedRef.current.add(next)
+          setYtIndex(next)
+        }
       }
       if (msg.event === 'onError') {
         const code =
@@ -356,14 +383,17 @@ export default function AudioPlayer() {
           if (current?.embeddable) {
             void yt.markEmbeddable(ytSelected.id, current.videoId, false)
           }
-          const next = tracks.findIndex((tr, i) => i > ytIndex && tr.embeddable)
-          if (next >= 0) setYtIndex(next)
+          const next = nextYtIndex(tracks, ytIndex)
+          if (next >= 0) {
+            ytPlayedRef.current.add(next)
+            setYtIndex(next)
+          }
         }
       }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [ytPlaying, ytSelected, ytIndex, yt])
+  }, [ytPlaying, ytSelected, ytIndex, yt, ytShuffle, nextYtIndex])
 
   // Segarkan daftar lagu otomatis bila cache-nya sudah tua (>1 menit),
   // supaya lagu yang baru ditambah ke playlist YouTube ikut muncul.
@@ -964,6 +994,21 @@ export default function AudioPlayer() {
 
                   {ytSelected ? (
                     <div className="mt-3">
+                      <div className="mb-2 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setYtShuffle((v) => !v)}
+                          aria-pressed={ytShuffle}
+                          title={t.shufflePlaylist}
+                          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                            ytShuffle
+                              ? 'bg-emerald-300 text-gray-900'
+                              : 'bg-white/10 text-white/80 hover:bg-white/20'
+                          }`}
+                        >
+                          <Shuffle size={13} /> {t.shufflePlaylist}
+                        </button>
+                      </div>
                       {ytPlaying ? (
                         <>
                           <iframe
@@ -987,7 +1032,14 @@ export default function AudioPlayer() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => playYt(ytSelected.id, ytIndex)}
+                          onClick={() => {
+                            let start = ytIndex
+                            if (ytShuffle && ytSelected.tracks && ytSelected.tracks.length > 0) {
+                              const picked = nextYtIndex(ytSelected.tracks, -1)
+                              if (picked >= 0) start = picked
+                            }
+                            playYt(ytSelected.id, start)
+                          }}
                           disabled={ytBusy}
                           className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-60"
                         >
