@@ -219,6 +219,7 @@ interface Graph {
   ctx: AudioContext
   master: GainNode
   eqInput: GainNode
+  noiseBus: GainNode
   filters: BiquadFilterNode[]
   layerGains: Record<NoiseLayer, GainNode>
   intervals: number[]
@@ -306,7 +307,7 @@ function scheduleThunder(g: Graph): void {
       gain.gain.setValueAtTime(0, now)
       gain.gain.linearRampToValueAtTime(0.9 * rainLevel, now + 0.08)
       gain.gain.exponentialRampToValueAtTime(0.001, now + 2.8)
-      src.connect(filter).connect(gain).connect(g.eqInput)
+      src.connect(filter).connect(gain).connect(g.noiseBus)
       src.start()
       src.stop(now + 3)
     }
@@ -345,10 +346,16 @@ function ensureGraph(): Graph {
   }
   tail.connect(compressor)
 
+  // Semua lapisan Suara Alam melewati satu bus ini; digerbang 0 saat mode
+  // radio/lokal aktif sehingga tidak ada lapisan alam yang bisa bocor.
+  const noiseBus = ctx.createGain()
+  noiseBus.gain.value = 0
+  noiseBus.connect(eqInput)
+
   const makeLayer = (): GainNode => {
     const gain = ctx.createGain()
     gain.gain.value = 0
-    gain.connect(eqInput)
+    gain.connect(noiseBus)
     return gain
   }
   const layerGains: Record<NoiseLayer, GainNode> = {
@@ -440,21 +447,24 @@ function ensureGraph(): Graph {
   const mediaSource = ctx.createMediaElementSource(ensureLocalEl())
   mediaSource.connect(eqInput)
 
-  graph = { ctx, master, eqInput, filters, layerGains, intervals, thunderTimer: null }
+  graph = { ctx, master, eqInput, noiseBus, filters, layerGains, intervals, thunderTimer: null }
   scheduleThunder(graph)
   return graph
 }
 
 function silenceNoiseLayers(): void {
   if (!graph) return
-  for (const layer of Object.values(graph.layerGains)) {
-    layer.gain.setTargetAtTime(0, graph.ctx.currentTime, 0.15)
+  const g = graph
+  g.noiseBus.gain.setTargetAtTime(0, g.ctx.currentTime, 0.1)
+  for (const layer of Object.values(g.layerGains)) {
+    layer.gain.setTargetAtTime(0, g.ctx.currentTime, 0.15)
   }
 }
 
 function applyNoiseLevels(): void {
   if (!graph) return
   const g = graph
+  g.noiseBus.gain.setTargetAtTime(1, g.ctx.currentTime, 0.2)
   ;(Object.keys(state.noise) as NoiseLayer[]).forEach((layer) => {
     g.layerGains[layer].gain.setTargetAtTime(state.noise[layer] * 0.55, g.ctx.currentTime, 0.4)
   })
