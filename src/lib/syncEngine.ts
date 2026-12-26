@@ -183,12 +183,14 @@ async function syncPins(userId: string): Promise<void> {
     table: 'pins',
     userId,
     localItems: doc?.pins ?? [],
-    signature: (pin) => JSON.stringify([pin.title, pin.url, pin.createdAt, pin.updatedAt]),
+    signature: (pin) =>
+      JSON.stringify([pin.title, pin.url, pin.createdAt, pin.updatedAt, pin.sortOrder]),
     toRow: (pin) => ({
       id: pin.id,
       user_id: userId,
       title: pin.title,
       url: pin.url,
+      sort_order: pin.sortOrder ?? 0,
       created_at: iso(pin.createdAt),
       updated_at: iso(pin.updatedAt),
       deleted_at: null,
@@ -199,10 +201,13 @@ async function syncPins(userId: string): Promise<void> {
       url: String(row.url),
       createdAt: parseTime(row.created_at),
       updatedAt: parseTime(row.updated_at),
+      sortOrder: typeof row.sort_order === 'number' ? row.sort_order : 0,
     }),
     synced: lastSynced.pins,
   })
-  const sorted = [...merged].sort((a, b) => a.createdAt - b.createdAt)
+  const sorted = [...merged].sort(
+    (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.createdAt - b.createdAt,
+  )
   applyingRemote = true
   try {
     await setLocalValue(PINS_KEY, { version: 1, pins: sorted })

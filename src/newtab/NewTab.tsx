@@ -232,6 +232,7 @@ export default function NewTab() {
           onAdd={pins.addPin}
           onUpdate={pins.updatePin}
           onRemove={pins.removePin}
+          onMove={pins.movePin}
         />
       </div>
 

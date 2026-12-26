@@ -11,6 +11,7 @@ export const pinSchema = z.object({
   url: z.string().url(),
   createdAt: z.number(),
   updatedAt: z.number(),
+  sortOrder: z.number().optional().default(0),
 })
 export type Pin = z.infer<typeof pinSchema>
 
@@ -47,6 +48,7 @@ const seedPins: Pin[] = [
   url: seed.url,
   createdAt: Date.now() + i,
   updatedAt: Date.now() + i,
+  sortOrder: i,
 }))
 
 export function usePins() {
@@ -87,9 +89,26 @@ export function usePins() {
   }, [])
 
   const persist = useCallback(async (next: Pin[]) => {
-    setPins(next)
-    await setLocalValue(STORAGE_KEY, { version: 1, pins: next })
+    const ordered = next.map((pin, index) => ({ ...pin, sortOrder: index }))
+    setPins(ordered)
+    await setLocalValue(STORAGE_KEY, { version: 1, pins: ordered })
   }, [])
+
+  const movePin = useCallback(
+    async (dragId: string, targetId: string, before: boolean) => {
+      if (dragId === targetId) return
+      const next = [...pins]
+      const fromIndex = next.findIndex((p) => p.id === dragId)
+      if (fromIndex < 0) return
+      const [item] = next.splice(fromIndex, 1)
+      let toIndex = next.findIndex((p) => p.id === targetId)
+      if (toIndex < 0) return
+      if (!before) toIndex += 1
+      next.splice(toIndex, 0, item)
+      await persist(next)
+    },
+    [persist, pins],
+  )
 
   const addPin = useCallback(
     async (title: string, rawUrl: string) => {
@@ -101,6 +120,7 @@ export function usePins() {
         url,
         createdAt: now,
         updatedAt: now,
+        sortOrder: pins.length,
       }
       await persist([...pins, pin])
       return pin
@@ -130,5 +150,5 @@ export function usePins() {
     [persist, pins],
   )
 
-  return { pins, loaded, addPin, updatePin, removePin }
+  return { pins, loaded, addPin, updatePin, removePin, movePin }
 }

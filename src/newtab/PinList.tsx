@@ -40,13 +40,25 @@ type IconStage = 'brand' | 'favicon' | 'letter'
 function PinItem({
   pin,
   compact,
+  isDragging,
+  dropIndicator,
   onEdit,
   onRemove,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
 }: {
   pin: Pin
   compact: boolean
+  isDragging: boolean
+  dropIndicator: 'before' | 'after' | null
   onEdit: () => void
   onRemove: () => void
+  onDragStart: (event: React.DragEvent) => void
+  onDragOver: (event: React.DragEvent) => void
+  onDrop: (event: React.DragEvent) => void
+  onDragEnd: () => void
 }) {
   const { t } = useLanguage()
   const host = (() => {
@@ -61,10 +73,26 @@ function PinItem({
   const initial = (pin.title.trim()[0] ?? '?').toUpperCase()
 
   return (
-    <div className="group flex items-center gap-2.5 rounded-lg px-2 py-[5px] transition hover:bg-white/5">
+    <div
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+      className={`group relative flex cursor-grab items-center gap-2.5 rounded-lg px-2 py-[5px] transition hover:bg-white/5 active:cursor-grabbing ${
+        isDragging ? 'opacity-40' : ''
+      }`}
+    >
+      {dropIndicator === 'before' ? (
+        <span className="absolute -top-[3px] right-2 left-2 h-[3px] rounded-full bg-emerald-300" aria-hidden />
+      ) : null}
+      {dropIndicator === 'after' ? (
+        <span className="absolute -bottom-[3px] right-2 left-2 h-[3px] rounded-full bg-emerald-300" aria-hidden />
+      ) : null}
       <a
         href={pin.url}
         rel="noopener noreferrer"
+        draggable={false}
         className="flex min-w-0 flex-1 items-center justify-center gap-2.5 lg:justify-start"
         title={pin.url}
       >
@@ -75,6 +103,7 @@ function PinItem({
               src={`https://cdn.simpleicons.org/${brandSlug}/ffffff`}
               alt=""
               className="absolute inset-0 h-full w-full object-contain"
+              draggable={false}
               onError={() => setStage('favicon')}
             />
           ) : null}
@@ -84,6 +113,7 @@ function PinItem({
               alt=""
               className="absolute inset-0 h-full w-full object-contain"
               style={{ filter: 'grayscale(1) brightness(1.3) contrast(1.05)' }}
+              draggable={false}
               onError={() => setStage('letter')}
             />
           ) : null}
@@ -191,12 +221,15 @@ interface PinListProps {
   onAdd: (title: string, url: string) => Promise<unknown>
   onUpdate: (id: string, title: string, url: string) => Promise<unknown>
   onRemove: (id: string) => Promise<unknown>
+  onMove: (dragId: string, targetId: string, before: boolean) => Promise<unknown>
 }
 
-export default function PinList({ pins, forceCompact = false, onAdd, onUpdate, onRemove }: PinListProps) {
+export default function PinList({ pins, forceCompact = false, onAdd, onUpdate, onRemove, onMove }: PinListProps) {
   const { t } = useLanguage()
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<{ id: string; before: boolean } | null>(null)
   const [open, setOpen] = useState(true)
 
   useEffect(() => {
@@ -247,6 +280,38 @@ export default function PinList({ pins, forceCompact = false, onAdd, onUpdate, o
                 <PinItem
                   pin={pin}
                   compact={forceCompact}
+                  isDragging={dragId === pin.id}
+                  dropIndicator={dropTarget?.id === pin.id ? (dropTarget.before ? 'before' : 'after') : null}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('text/plain', pin.id)
+                    e.dataTransfer.effectAllowed = 'move'
+                    setDragId(pin.id)
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (!dragId || dragId === pin.id) {
+                      setDropTarget(null)
+                      return
+                    }
+                    const rect = e.currentTarget.getBoundingClientRect()
+                    const before = e.clientY < rect.top + rect.height / 2
+                    setDropTarget((prev) =>
+                      prev?.id === pin.id && prev.before === before ? prev : { id: pin.id, before },
+                    )
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    if (dragId && dragId !== pin.id && dropTarget?.id === pin.id) {
+                      void onMove(dragId, pin.id, dropTarget.before)
+                    }
+                    setDragId(null)
+                    setDropTarget(null)
+                  }}
+                  onDragEnd={() => {
+                    setDragId(null)
+                    setDropTarget(null)
+                  }}
                   onEdit={() => {
                     setEditingId(pin.id)
                     setAdding(false)
