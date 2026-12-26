@@ -20,6 +20,79 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+/* Scrollbar tipis seragam untuk semua daftar yang bisa digulir */
+.scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.scroll-slim::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-slim::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-slim::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
+
+.scroll-slim::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* Slider & checkbox: satu aksen emerald-300 untuk semua kontrol */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+input[type='checkbox'] {
+  accent-color: #6ee7b7;
+}
+
+/* Cincin fokus keyboard yang terlihat di semua tombol */
+button:focus-visible {
+  outline: 2px solid rgba(110, 231, 183, 0.85);
+  outline-offset: 2px;
+}
+
 /* Bayangan teks agar sub-teks tetap terbaca di atas foto terang */
 .text-shadow-hero {
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);

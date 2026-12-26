@@ -248,7 +248,7 @@ export default function CalendarPanel({ events, onAdd, onRemove, openSignal }: C
             </div>
             {hijriLabel ? <p className="mt-1 text-xs text-white/55">{hijriLabel}</p> : null}
 
-            <ul className="mt-2.5 max-h-32 space-y-1.5 overflow-y-auto pr-1">
+            <ul className="scroll-slim mt-2.5 max-h-32 space-y-1.5 overflow-y-auto pr-1">
               {selectedEvents.map((event) => (
                 <li
                   key={event.id}

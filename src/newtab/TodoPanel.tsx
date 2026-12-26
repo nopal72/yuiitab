@@ -84,7 +84,7 @@ export default function TodoPanel({ tasks, onAdd, onToggle, onRemove }: TodoPane
         </div>
       </header>
 
-      <ul className="todo-list mt-3 max-h-60 space-y-1 overflow-y-auto pr-1">
+      <ul className="scroll-slim todo-list mt-3 max-h-60 space-y-1 overflow-y-auto pr-1">
         {tasks.map((task) => (
           <li
             key={task.id}

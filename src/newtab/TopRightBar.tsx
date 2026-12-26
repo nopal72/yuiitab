@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   CalendarDays,
   AtSign,
+  Check,
+  ChevronDown,
   Cloud,
   CloudDrizzle,
   CloudFog,
@@ -103,6 +105,86 @@ interface TopRightBarProps {
   onSyncCalendarChange: (value: boolean) => void
   agendaLabel: string
   onOpenCalendar: () => void
+}
+
+/** Dropdown bahasa kustom bergaya panel kaca yang sama dengan panel lain. */
+function LanguageSelect({
+  value,
+  onChange,
+  label,
+}: {
+  value: LocaleId
+  onChange: (language: LocaleId) => void
+  label: string
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const current = LOCALES.find((l) => l.id === value) ?? LOCALES[0]
+
+  useEffect(() => {
+    if (!open) return
+    function onPointerDown(event: PointerEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false)
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+        className="flex max-w-[170px] items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm text-white transition hover:bg-white/20"
+      >
+        <span className="truncate">{current.label}</span>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open ? (
+        <ul
+          role="listbox"
+          aria-label={label}
+          className="scroll-slim glass-panel absolute top-full right-0 z-40 mt-1.5 max-h-52 w-44 overflow-y-auto rounded-xl p-1 shadow-2xl"
+        >
+          {LOCALES.map((l) => {
+            const selected = l.id === value
+            return (
+              <li key={l.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    void onChange(l.id)
+                    setOpen(false)
+                  }}
+                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition hover:bg-white/15 ${
+                    selected ? 'bg-white/15 font-semibold' : ''
+                  }`}
+                >
+                  <span>{l.label}</span>
+                  {selected ? <Check size={14} className="shrink-0" /> : null}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
+    </div>
+  )
 }
 
 function WeatherIcon({ code }: { code: number | null }) {
@@ -315,7 +397,7 @@ export default function TopRightBar({
       ) : null}
 
       {settingsOpen ? (
-        <div className="absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/12 bg-neutral-900/95 p-4 text-left shadow-2xl backdrop-blur-xl">
+        <div className="scroll-slim glass-panel absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl p-4 text-left shadow-2xl">
           <h2 className="text-sm font-semibold">{tr.settings}</h2>
 
           <div className="mt-3 border-t border-white/10 pt-3">
@@ -497,18 +579,11 @@ export default function TopRightBar({
               <span className="flex items-center gap-2 text-sm text-white/90">
                 <Languages size={14} /> {tr.language}
               </span>
-              <select
+              <LanguageSelect
                 value={language}
-                onChange={(e) => void onLanguageChange(e.target.value as LocaleId)}
-                className="max-w-[170px] rounded-lg bg-white/10 px-2 py-1.5 text-sm text-white outline-none [&>option]:text-gray-900"
-                aria-label={tr.language}
-              >
-                {LOCALES.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
+                onChange={onLanguageChange}
+                label={tr.language}
+              />
             </label>
           </div>
 
@@ -550,7 +625,7 @@ export default function TopRightBar({
                 type="checkbox"
                 checked={showSearch}
                 onChange={(e) => void onToggleSearch(e.target.checked)}
-                className="h-4 w-4 accent-emerald-400"
+                className="h-4 w-4"
               />
             </label>
           </div>
@@ -566,7 +641,7 @@ export default function TopRightBar({
                 type="checkbox"
                 checked={syncTasksPins}
                 onChange={(e) => void onSyncTasksPinsChange(e.target.checked)}
-                className="h-4 w-4 accent-emerald-400"
+                className="h-4 w-4"
               />
             </label>
             <label className="mt-2 flex cursor-pointer items-center justify-between gap-3">
@@ -577,7 +652,7 @@ export default function TopRightBar({
                 type="checkbox"
                 checked={syncCalendar}
                 onChange={(e) => void onSyncCalendarChange(e.target.checked)}
-                className="h-4 w-4 accent-emerald-400"
+                className="h-4 w-4"
               />
             </label>
 

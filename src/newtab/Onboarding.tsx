@@ -67,7 +67,7 @@ export default function Onboarding({
 
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-3xl border border-white/15 bg-neutral-900/95 p-6 text-white shadow-2xl">
+      <div className="glass-panel w-full max-w-md rounded-3xl p-6 text-white shadow-2xl">
         <div className="flex items-center gap-1.5" aria-hidden>
           {Array.from({ length: STEP_COUNT }).map((_, i) => (
             <span

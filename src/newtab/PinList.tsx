@@ -176,7 +176,7 @@ function PinForm({
   }
 
   const inputClass =
-    'w-full rounded-md bg-white/10 px-2.5 py-2 text-sm text-white placeholder-white/50 outline-none focus:bg-white/20'
+    'w-full rounded-xl bg-white/10 px-2.5 py-2 text-sm text-white placeholder-white/50 outline-none focus:bg-white/20'
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 rounded-xl bg-black/40 p-3 backdrop-blur">
@@ -199,14 +199,14 @@ function PinForm({
         <button
           type="submit"
           disabled={busy || !url.trim()}
-          className="flex-1 rounded-md bg-white px-3 py-2 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50"
+          className="flex-1 rounded-full bg-white px-3 py-2 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50"
         >
           {submitLabel}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md bg-white/15 px-3 py-2 text-xs font-medium transition hover:bg-white/25"
+          className="rounded-full bg-white/15 px-3 py-2 text-xs font-medium transition hover:bg-white/25"
         >
           {t.cancel}
         </button>
@@ -274,7 +274,7 @@ export default function PinList({ pins, forceCompact = false, onAdd, onUpdate, o
       </button>
       {open ? (
         <>
-          <nav className="mt-2 max-h-[58vh] space-y-0.5 overflow-y-auto pr-1">
+          <nav className="scroll-slim mt-2 max-h-[58vh] space-y-0.5 overflow-y-auto pr-1">
             {pins.map((pin) => (
               <div key={pin.id}>
                 <PinItem

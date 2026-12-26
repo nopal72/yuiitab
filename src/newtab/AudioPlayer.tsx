@@ -363,7 +363,7 @@ export default function AudioPlayer() {
                   aria-label={t.searchStationsPlaceholder}
                 />
               </div>
-              <div className="mt-2 max-h-64 space-y-0.5 overflow-y-auto pr-1">
+              <div className="scroll-slim mt-2 max-h-64 space-y-0.5 overflow-y-auto pr-1">
                 {stationsLoading ? (
                   <p className="flex items-center gap-2 px-2 py-3 text-sm text-white/60">
                     <Loader2 size={15} className="animate-spin" /> {t.loadingStations}
@@ -543,7 +543,7 @@ export default function AudioPlayer() {
 
               {music.tracks.length > 0 ? (
                 <>
-                  <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1">
+                  <div className="scroll-slim mt-3 flex items-center gap-1.5 overflow-x-auto pb-1">
                     <button
                       type="button"
                       onClick={() => setSelectedPlaylist('all')}
@@ -590,7 +590,7 @@ export default function AudioPlayer() {
                     </button>
                   </div>
 
-                  <div className="mt-1 max-h-56 space-y-0.5 overflow-y-auto pr-1">
+                  <div className="scroll-slim mt-1 max-h-56 space-y-0.5 overflow-y-auto pr-1">
                     {playlistTracks.length === 0 ? (
                       <p className="px-2 py-3 text-sm text-white/60">{t.noTracks}</p>
                     ) : (
