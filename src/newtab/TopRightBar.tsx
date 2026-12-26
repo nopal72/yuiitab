@@ -157,7 +157,7 @@ function LanguageSelect({
         <ul
           role="listbox"
           aria-label={label}
-          className="scroll-slim glass-panel absolute top-full right-0 z-40 mt-1.5 max-h-52 w-44 overflow-y-auto rounded-xl p-1 shadow-2xl"
+          className="scroll-slim absolute top-full right-0 z-40 mt-1.5 max-h-52 w-44 overflow-y-auto rounded-xl border border-white/12 bg-neutral-900 p-1 shadow-2xl"
         >
           {LOCALES.map((l) => {
             const selected = l.id === value
@@ -397,7 +397,7 @@ export default function TopRightBar({
       ) : null}
 
       {settingsOpen ? (
-        <div className="scroll-slim glass-panel absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl p-4 text-left shadow-2xl">
+        <div className="scroll-slim absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/12 bg-neutral-900 p-4 text-left shadow-2xl">
           <h2 className="text-sm font-semibold">{tr.settings}</h2>
 
           <div className="mt-3 border-t border-white/10 pt-3">
