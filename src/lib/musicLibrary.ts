@@ -1,11 +1,23 @@
 /**
- * Library musik lokal pengguna — hanya di IndexedDB device ini.
- * Folder yang dipilih diimpor (disalin) termasuk struktur subfoldernya;
- * subfolder level pertama menjadi playlist virtual. Tidak ada unggahan
- * ke cloud mana pun (konsisten dengan privasi tema Foto Saya).
+ * Library musik lokal berbasis REFERENSI FOLDER (bukan salinan file).
+ *
+ * Folder musik dibuka lewat File System Access API; hanya handle folder +
+ * metadata hasil indeks (judul/artis/cover thumbnail/durasi) yang disimpan
+ * di IndexedDB. Audio dibaca langsung dari disk saat diputar via
+ * FileSystemFileHandle.getFile() — tidak ada berkas musik yang disalin
+ * ke storage browser dan tidak ada yang diunggah ke cloud.
  */
+
+export interface MusicRootRecord {
+  id: string
+  name: string
+  handle: FileSystemDirectoryHandle
+  addedAt: number
+}
+
 export interface MusicTrackRecord {
   id: string
+  rootId: string
   fingerprint: string
   relativePath: string
   playlist: string
@@ -16,19 +28,21 @@ export interface MusicTrackRecord {
   durationSec: number | null
   favorite: boolean
   addedAt: number
-  blob: Blob
   coverThumb: Blob | null
 }
 
-export type MusicTrackMeta = Omit<MusicTrackRecord, 'blob' | 'coverThumb'>
+export type MusicTrackMeta = MusicTrackRecord
 
-export interface MusicFileEntry {
-  file: File
-  relativePath: string
+export interface MusicRootMeta {
+  id: string
+  name: string
+  permission: PermissionState
 }
 
 const DB_NAME = 'yuiitab-music'
-const STORE_NAME = 'tracks'
+const TRACKS_STORE = 'tracks'
+const ROOTS_STORE = 'roots'
+const DB_VERSION = 2
 export const MUSIC_CHANGED_EVENT = 'yuiitab:music-changed'
 
 export function notifyMusicChanged(): void {
@@ -49,17 +63,20 @@ export function playlistOf(relativePath: string): string {
   return segments[0] ?? 'Musik'
 }
 
-function fingerprint(entry: MusicFileEntry): string {
-  return `${entry.relativePath}|${entry.file.size}|${entry.file.lastModified}`
+function fingerprint(relativePath: string, file: File): string {
+  return `${relativePath}|${file.size}|${file.lastModified}`
 }
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
+    const request = indexedDB.open(DB_NAME, DB_VERSION)
     request.onupgradeneeded = () => {
       const db = request.result
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' })
+      if (!db.objectStoreNames.contains(TRACKS_STORE)) {
+        db.createObjectStore(TRACKS_STORE, { keyPath: 'id' })
+      }
+      if (!db.objectStoreNames.contains(ROOTS_STORE)) {
+        db.createObjectStore(ROOTS_STORE, { keyPath: 'id' })
       }
     }
     request.onsuccess = () => resolve(request.result)
@@ -67,17 +84,23 @@ function openDb(): Promise<IDBDatabase> {
   })
 }
 
-async function runTx<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function runTx<T>(
+  storeName: string,
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   const db = await openDb()
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, mode)
-    const req = fn(tx.objectStore(STORE_NAME))
+    const tx = db.transaction(storeName, mode)
+    const req = fn(tx.objectStore(storeName))
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
     tx.oncomplete = () => db.close()
     tx.onerror = () => reject(tx.error)
   })
 }
+
+// ── Tag parsing (ID3v1/v2 + FLAC) ──
 
 interface Mp3Tags {
   title?: string
@@ -145,8 +168,7 @@ function parseId3v2(buf: Uint8Array): Mp3Tags {
         while (mimeEnd < chunk.length && chunk[mimeEnd] !== 0) mimeEnd++
         const mime = new TextDecoder('iso-8859-1').decode(chunk.subarray(idx, mimeEnd))
         idx = mimeEnd + 1
-        idx += 1 // picture type
-        // Lewati deskripsi gambar (null-terminated; UTF-16 memakai pasangan 0).
+        idx += 1
         if (enc === 1 || enc === 2) {
           while (idx + 1 < chunk.length && !(chunk[idx] === 0 && chunk[idx + 1] === 0)) idx += 2
           idx += 2
@@ -177,34 +199,30 @@ function parseFlac(buf: Uint8Array): Mp3Tags {
     const dataStart = offset + 4
     const dataEnd = Math.min(buf.length, dataStart + length)
     const block = buf.subarray(dataStart, dataEnd)
-    if (type === 4) {
-      // Vorbis comment
+    if (type === 4 && block.length >= 8) {
       let p = 0
       const readU32 = () => {
         const v = block[p] | (block[p + 1] << 8) | (block[p + 2] << 16) | (block[p + 3] << 24)
         p += 4
         return v >>> 0
       }
-      if (block.length >= 8) {
-        p += readU32() // vendor length
-        const count = readU32()
-        for (let i = 0; i < count && p + 4 <= block.length; i++) {
-          const len = readU32()
-          const text = new TextDecoder('utf-8').decode(block.subarray(p, p + len))
-          p += len
-          const eq = text.indexOf('=')
-          if (eq > 0) {
-            const key = text.slice(0, eq).toUpperCase()
-            const value = text.slice(eq + 1)
-            if (key === 'TITLE') tags.title = value
-            else if (key === 'ARTIST') tags.artist = value
-            else if (key === 'ALBUM') tags.album = value
-          }
+      p += readU32()
+      const count = readU32()
+      for (let i = 0; i < count && p + 4 <= block.length; i++) {
+        const len = readU32()
+        const text = new TextDecoder('utf-8').decode(block.subarray(p, p + len))
+        p += len
+        const eq = text.indexOf('=')
+        if (eq > 0) {
+          const key = text.slice(0, eq).toUpperCase()
+          const value = text.slice(eq + 1)
+          if (key === 'TITLE') tags.title = value
+          else if (key === 'ARTIST') tags.artist = value
+          else if (key === 'ALBUM') tags.album = value
         }
       }
     } else if (type === 6 && !tags.picture && block.length >= 4) {
-      // PICTURE block
-      let p = 4 // picture type
+      let p = 4
       const readU32BE = () => {
         const v = (block[p] << 24) | (block[p + 1] << 16) | (block[p + 2] << 8) | block[p + 3]
         p += 4
@@ -218,7 +236,7 @@ function parseFlac(buf: Uint8Array): Mp3Tags {
         const descLen = readU32BE()
         p += descLen
         if (p + 16 <= block.length) {
-          p += 16 // width/height/depth/colors
+          p += 16
           const dataLen = readU32BE()
           tags.picture = {
             data: new Uint8Array(block.subarray(p, p + dataLen)),
@@ -242,8 +260,7 @@ function parseId3v1(tail: Uint8Array): Mp3Tags {
 
 async function readTags(file: File): Promise<Mp3Tags> {
   try {
-    const headSize = Math.min(file.size, 2 * 1024 * 1024)
-    const head = new Uint8Array(await file.slice(0, headSize).arrayBuffer())
+    const head = new Uint8Array(await file.slice(0, Math.min(file.size, 2 * 1024 * 1024)).arrayBuffer())
     if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) return parseId3v2(head)
     if (head[0] === 0x66 && head[1] === 0x4c && head[2] === 0x61 && head[3] === 0x43) return parseFlac(head)
     if (file.size >= 128) {
@@ -251,14 +268,14 @@ async function readTags(file: File): Promise<Mp3Tags> {
       return parseId3v1(tail)
     }
   } catch {
-    // Fallback ke nama berkas bila parsing gagal.
+    // Fallback ke nama berkas.
   }
   return {}
 }
 
-function loadDuration(blob: Blob): Promise<number | null> {
+function loadDuration(file: File): Promise<number | null> {
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(file)
     const audio = new Audio()
     const finish = (value: number | null) => {
       URL.revokeObjectURL(url)
@@ -299,73 +316,200 @@ async function makeCoverThumb(picture: Mp3Tags['picture']): Promise<Blob | null>
   }
 }
 
-export async function addMusicFiles(
-  entries: MusicFileEntry[],
-  onProgress?: (done: number, total: number) => void,
-): Promise<{ added: number; skipped: number; errors: string[] }> {
-  const existing = await runTx<MusicTrackRecord[]>('readonly', (store) => store.getAll())
-  const knownFingerprints = new Set(existing.map((r) => r.fingerprint))
-  const errors: string[] = []
-  let added = 0
-  let skipped = 0
+// ── Roots (handle folder) ──
 
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]
-    onProgress?.(i + 1, entries.length)
-    const fp = fingerprint(entry)
-    if (knownFingerprints.has(fp)) {
-      skipped++
-      continue
-    }
-    try {
-      const [tags, durationSec] = await Promise.all([
-        readTags(entry.file),
-        loadDuration(entry.file),
-      ])
-      const coverThumb = await makeCoverThumb(tags.picture)
-      const baseName = entry.file.name.replace(/\.[^.]+$/, '')
-      const record: MusicTrackRecord = {
-        id: crypto.randomUUID(),
-        fingerprint: fp,
-        relativePath: entry.relativePath,
-        playlist: playlistOf(entry.relativePath),
-        name: entry.file.name,
-        title: tags.title?.trim() || baseName,
-        artist: tags.artist?.trim() || '',
-        album: tags.album?.trim() || '',
-        durationSec,
-        favorite: false,
-        addedAt: Date.now(),
-        blob: entry.file,
-        coverThumb,
-      }
-      await runTx('readwrite', (store) => store.put(record))
-      knownFingerprints.add(fp)
-      added++
-    } catch (err) {
-      errors.push(
-        `${entry.file.name}: ${err instanceof Error ? err.message : 'gagal diproses'}`,
-      )
+interface PermissibleHandle extends FileSystemHandle {
+  queryPermission(options?: { mode?: string }): Promise<PermissionState>
+  requestPermission(options?: { mode?: string }): Promise<PermissionState>
+}
+
+async function ensureReadPermission(handle: FileSystemHandle, request: boolean): Promise<boolean> {
+  const opts = { mode: 'read' as const }
+  const h = handle as unknown as PermissibleHandle
+  if ((await h.queryPermission(opts)) === 'granted') return true
+  if (request) {
+    return (await h.requestPermission(opts)) === 'granted'
+  }
+  return false
+}
+
+export async function listRoots(): Promise<MusicRootMeta[]> {
+  const roots = await runTx<MusicRootRecord[]>(ROOTS_STORE, 'readonly', (store) => store.getAll()).catch(() => [])
+  return Promise.all(
+    roots.map(async (root) => ({
+      id: root.id,
+      name: root.name,
+      permission: await (root.handle as unknown as PermissibleHandle)
+        .queryPermission({ mode: 'read' })
+        .catch(() => 'denied' as PermissionState),
+    })),
+  )
+}
+
+export async function getRoot(id: string): Promise<MusicRootRecord | null> {
+  const root = await runTx<MusicRootRecord | undefined>(ROOTS_STORE, 'readonly', (store) => store.get(id)).catch(() => undefined)
+  return root ?? null
+}
+
+export async function requestRootPermission(id: string): Promise<boolean> {
+  const root = await getRoot(id)
+  if (!root) return false
+  return ensureReadPermission(root.handle, true)
+}
+
+export async function removeRoot(id: string): Promise<void> {
+  const tracks = await listMusicRecords()
+  for (const track of tracks) {
+    if (track.rootId === id) {
+      await runTx(TRACKS_STORE, 'readwrite', (store) => store.delete(track.id))
     }
   }
-  if (added > 0) notifyMusicChanged()
-  return { added, skipped, errors }
+  await runTx(ROOTS_STORE, 'readwrite', (store) => store.delete(id))
+  notifyMusicChanged()
+}
+
+export async function pickMusicFolder(): Promise<MusicRootRecord | null> {
+  const picker = (window as unknown as {
+    showDirectoryPicker?: (options?: { mode?: string }) => Promise<FileSystemDirectoryHandle>
+  }).showDirectoryPicker
+  if (!picker) throw new Error('File System Access API tidak didukung browser ini.')
+  const handle = await picker({ mode: 'read' })
+  return addRootHandle(handle)
+}
+
+export async function addRootHandle(handle: FileSystemDirectoryHandle): Promise<MusicRootRecord> {
+  const existing = await runTx<MusicRootRecord[]>(ROOTS_STORE, 'readonly', (store) => store.getAll()).catch(() => [])
+  const sameName = existing.find((r) => r.name === handle.name)
+  const record: MusicRootRecord = sameName ?? {
+    id: crypto.randomUUID(),
+    name: handle.name,
+    handle,
+    addedAt: Date.now(),
+  }
+  if (sameName) record.handle = handle
+  await runTx(ROOTS_STORE, 'readwrite', (store) => store.put(record))
+  return record
+}
+
+// ── Pengindeksan ──
+
+interface FoundFile {
+  file: File
+  relativePath: string
+}
+
+async function walkDirectory(
+  dir: FileSystemDirectoryHandle,
+  prefix: string,
+  out: FoundFile[],
+): Promise<void> {
+  const entries = dir.entries() as AsyncIterable<[string, FileSystemHandle]>
+  for await (const [name, handle] of entries) {
+    if (handle.kind === 'file') {
+      const file = await (handle as FileSystemFileHandle).getFile()
+      if (isAudioFile(file)) out.push({ file, relativePath: `${prefix}/${name}` })
+    } else if (handle.kind === 'directory') {
+      await walkDirectory(handle as FileSystemDirectoryHandle, `${prefix}/${name}`, out)
+    }
+  }
+}
+
+export async function indexRoot(
+  root: MusicRootRecord,
+  requestPermission: boolean,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ indexed: number; removed: number; permissionNeeded: boolean }> {
+  const granted = await ensureReadPermission(root.handle, requestPermission)
+  if (!granted) return { indexed: 0, removed: 0, permissionNeeded: true }
+
+  const found: FoundFile[] = []
+  await walkDirectory(root.handle, root.name, found)
+
+  const existing = (await listMusicRecords()).filter((t) => t.rootId === root.id)
+  const byFingerprint = new Map(existing.map((t) => [t.fingerprint, t]))
+  const byPath = new Map(existing.map((t) => [t.relativePath, t]))
+  const seenFingerprints = new Set<string>()
+  let indexed = 0
+
+  for (let i = 0; i < found.length; i++) {
+    const { file, relativePath } = found[i]
+    onProgress?.(i + 1, found.length)
+    const fp = fingerprint(relativePath, file)
+    seenFingerprints.add(fp)
+    if (byFingerprint.has(fp)) continue
+
+    const [tags, durationSec] = await Promise.all([readTags(file), loadDuration(file)])
+    const coverThumb = await makeCoverThumb(tags.picture)
+    const baseName = file.name.replace(/\.[^.]+$/, '')
+    const previous = byPath.get(relativePath)
+    const record: MusicTrackRecord = {
+      id: previous?.id ?? crypto.randomUUID(),
+      rootId: root.id,
+      fingerprint: fp,
+      relativePath,
+      playlist: playlistOf(relativePath),
+      name: file.name,
+      title: tags.title?.trim() || baseName,
+      artist: tags.artist?.trim() || '',
+      album: tags.album?.trim() || '',
+      durationSec,
+      favorite: previous?.favorite ?? false,
+      addedAt: previous?.addedAt ?? Date.now(),
+      coverThumb,
+    }
+    await runTx(TRACKS_STORE, 'readwrite', (store) => store.put(record))
+    indexed++
+  }
+
+  let removed = 0
+  for (const track of existing) {
+    if (!seenFingerprints.has(track.fingerprint)) {
+      await runTx(TRACKS_STORE, 'readwrite', (store) => store.delete(track.id))
+      removed++
+    }
+  }
+
+  if (indexed > 0 || removed > 0) notifyMusicChanged()
+  return { indexed, removed, permissionNeeded: false }
 }
 
 export async function listMusicRecords(): Promise<MusicTrackRecord[]> {
-  const records = await runTx<MusicTrackRecord[]>('readonly', (store) => store.getAll())
-  return records.sort((a, b) => a.addedAt - b.addedAt)
+  const records = await runTx<MusicTrackRecord[]>(TRACKS_STORE, 'readonly', (store) => store.getAll()).catch(() => [])
+  // Abaikan catatan lama (hasil salinan versi awal) yang tidak punya rootId.
+  return records
+    .filter((r) => typeof r.rootId === 'string' && r.rootId)
+    .sort((a, b) => a.addedAt - b.addedAt)
 }
 
 export async function setMusicFavorite(id: string, favorite: boolean): Promise<void> {
-  const record = await runTx<MusicTrackRecord | undefined>('readwrite', (store) => store.get(id))
+  const record = await runTx<MusicTrackRecord | undefined>(TRACKS_STORE, 'readwrite', (store) => store.get(id))
   if (!record) return
   record.favorite = favorite
-  await runTx('readwrite', (store) => store.put(record))
+  await runTx(TRACKS_STORE, 'readwrite', (store) => store.put(record))
   notifyMusicChanged()
 }
 
 export async function deleteMusicTrack(id: string): Promise<void> {
-  await runTx('readwrite', (store) => store.delete(id))
+  await runTx(TRACKS_STORE, 'readwrite', (store) => store.delete(id))
   notifyMusicChanged()
+}
+
+/**
+ * Ambil File langsung dari disk lewat handle folder (tanpa menyalin).
+ * Meminta izin baca bila sesi baru (harus dari gestur pengguna, mis. klik putar).
+ */
+export async function getMusicFile(track: MusicTrackMeta): Promise<File> {
+  const root = await getRoot(track.rootId)
+  if (!root) throw new Error('music-root-missing')
+  if (!(await ensureReadPermission(root.handle, true))) {
+    throw new Error('music-permission-denied')
+  }
+  const segments = track.relativePath.split('/').filter(Boolean)
+  // segments[0] adalah nama folder akar.
+  let dir: FileSystemDirectoryHandle = root.handle
+  for (const segment of segments.slice(1, -1)) {
+    dir = await dir.getDirectoryHandle(segment)
+  }
+  const fileHandle = await dir.getFileHandle(segments[segments.length - 1])
+  return fileHandle.getFile()
 }

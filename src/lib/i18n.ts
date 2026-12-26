@@ -133,6 +133,10 @@ export interface Messages {
   eqCustom: string
   eqRadioNote: string
   shufflePlaylist: string
+  reconnectFolder: string
+  rescanFolder: string
+  removeFolder: string
+  musicPermissionDenied: string
 }
 
 const en: Messages = {
@@ -243,6 +247,10 @@ const en: Messages = {
   eqCustom: 'Custom',
   eqRadioNote: 'EQ does not apply to external radio streams.',
   shufflePlaylist: 'Shuffle',
+  reconnectFolder: 'Reconnect',
+  rescanFolder: 'Rescan',
+  removeFolder: 'Remove folder',
+  musicPermissionDenied: 'Folder permission denied. Allow access to play music.',
 }
 
 const id: Messages = {
@@ -353,6 +361,10 @@ const id: Messages = {
   eqCustom: 'Kustom',
   eqRadioNote: 'EQ tidak berlaku untuk stream radio eksternal.',
   shufflePlaylist: 'Acak',
+  reconnectFolder: 'Hubungkan ulang',
+  rescanFolder: 'Pindai ulang',
+  removeFolder: 'Hapus folder',
+  musicPermissionDenied: 'Izin folder ditolak. Izinkan akses untuk memutar musik.',
 }
 
 const zh: Messages = {
@@ -463,6 +475,10 @@ const zh: Messages = {
   eqCustom: '自定义',
   eqRadioNote: 'EQ 不适用于外部电台流。',
   shufflePlaylist: '随机播放',
+  reconnectFolder: '重新连接',
+  rescanFolder: '重新扫描',
+  removeFolder: '移除文件夹',
+  musicPermissionDenied: '文件夹权限被拒绝。请允许访问以播放音乐。',
 }
 
 const ja: Messages = {
@@ -573,6 +589,10 @@ const ja: Messages = {
   eqCustom: 'カスタム',
   eqRadioNote: 'EQ は外部ラジオストリームには適用されません。',
   shufflePlaylist: 'シャッフル',
+  reconnectFolder: '再接続',
+  rescanFolder: '再スキャン',
+  removeFolder: 'フォルダを削除',
+  musicPermissionDenied: 'フォルダの権限が拒否されました。再生するにはアクセスを許可してください。',
 }
 
 const ko: Messages = {
@@ -683,6 +703,10 @@ const ko: Messages = {
   eqCustom: '사용자 지정',
   eqRadioNote: 'EQ는 외부 라디오 스트림에 적용되지 않습니다.',
   shufflePlaylist: '셔플',
+  reconnectFolder: '다시 연결',
+  rescanFolder: '다시 스캔',
+  removeFolder: '폴더 제거',
+  musicPermissionDenied: '폴더 권한이 거부되었습니다. 재생하려면 접근을 허용하세요.',
 }
 
 const jv: Messages = {
@@ -793,6 +817,10 @@ const jv: Messages = {
   eqCustom: 'Kustom',
   eqRadioNote: 'EQ ora berlaku kanggo stream radio eksternal.',
   shufflePlaylist: 'Acak',
+  reconnectFolder: 'Sambungna maneh',
+  rescanFolder: 'Pindai maneh',
+  removeFolder: 'Busak folder',
+  musicPermissionDenied: 'Ijin folder ditolak. Idinana akses kanggo muter musik.',
 }
 
 const su: Messages = {
@@ -903,6 +931,10 @@ const su: Messages = {
   eqCustom: 'Kustom',
   eqRadioNote: 'EQ henteu berlaku pikeun stream radio eksternal.',
   shufflePlaylist: 'Acak',
+  reconnectFolder: 'Sambungkeun deui',
+  rescanFolder: 'Pindai deui',
+  removeFolder: 'Hapus folder',
+  musicPermissionDenied: 'Idin folder ditolak. Idinkeun aksés pikeun muter musik.',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su }

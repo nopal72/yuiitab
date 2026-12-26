@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronDown,
   ChevronUp,
@@ -10,6 +10,7 @@ import {
   Music2,
   Pause,
   Play,
+  RefreshCw,
   Search,
   Shuffle,
   SkipForward,
@@ -43,7 +44,7 @@ import { fetchRadioStations, type RadioStation } from '../lib/radioStations'
 import { fmt, useLanguage } from '../lib/i18n'
 import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
 import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
-import { isAudioFile, type MusicFileEntry } from '../lib/musicLibrary'
+import { getMusicFile } from '../lib/musicLibrary'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -111,45 +112,23 @@ const noisePresets: Array<{
   { nameKey: 'presetCalmRain', levels: { rain: 0.85, ocean: 0, forest: 0, cafe: 0 } },
 ]
 
-async function collectDroppedEntries(items: DataTransferItemList): Promise<MusicFileEntry[]> {
-  const out: MusicFileEntry[] = []
-
-  async function walk(entry: FileSystemEntry, path: string): Promise<void> {
-    if (entry.isFile) {
-      const file = await new Promise<File | null>((resolve) => {
-        ;(entry as FileSystemFileEntry).file(
-          (f) => resolve(f),
-          () => resolve(null),
-        )
-      })
-      if (file && isAudioFile(file)) out.push({ file, relativePath: path })
-    } else if (entry.isDirectory) {
-      const reader = (entry as FileSystemDirectoryEntry).createReader()
-      const children = await new Promise<FileSystemEntry[]>((resolve) => {
-        const all: FileSystemEntry[] = []
-        const read = () =>
-          reader.readEntries(
-            (entries) => {
-              if (entries.length > 0) {
-                all.push(...entries)
-                read()
-              } else {
-                resolve(all)
-              }
-            },
-            () => resolve(all),
-          )
-        read()
-      })
-      for (const child of children) {
-        await walk(child, `${path}/${child.name}`)
-      }
-    }
-  }
-
+async function collectDroppedHandles(
+  items: DataTransferItemList,
+): Promise<FileSystemDirectoryHandle[]> {
+  const out: FileSystemDirectoryHandle[] = []
   for (const item of Array.from(items)) {
-    const entry = item.webkitGetAsEntry()
-    if (entry) await walk(entry, entry.name)
+    try {
+      const handle = await (
+        item as unknown as {
+          getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>
+        }
+      ).getAsFileSystemHandle?.()
+      if (handle?.kind === 'directory') {
+        out.push(handle as FileSystemDirectoryHandle)
+      }
+    } catch {
+      // Item bukan handle yang bisa dibaca — abaikan.
+    }
   }
   return out
 }
@@ -170,7 +149,7 @@ export default function AudioPlayer() {
   const [search, setSearch] = useState('')
   const [showEQ, setShowEQ] = useState(false)
   const [selectedPlaylist, setSelectedPlaylist] = useState<string>('all')
-  const folderInputRef = useRef<HTMLInputElement>(null)
+  const [playError, setPlayError] = useState<string | null>(null)
 
   useEffect(() => {
     void loadPersistedEQ()
@@ -219,29 +198,33 @@ export default function AudioPlayer() {
     return music.tracks.filter((tr) => tr.playlist === selectedPlaylist)
   }, [music.tracks, selectedPlaylist])
 
-  function toQueueEntry(track: MusicTrack) {
-    return {
-      id: track.id,
-      title: track.title,
-      artist: track.artist,
-      coverUrl: track.coverUrl,
-      blob: track.blob,
+  async function handleTrackClick(track: MusicTrack) {
+    setPlayError(null)
+    try {
+      const entries = []
+      for (const tr of playlistTracks) {
+        try {
+          const file = await getMusicFile(tr)
+          entries.push({
+            id: tr.id,
+            title: tr.title,
+            artist: tr.artist,
+            coverUrl: tr.coverUrl,
+            blob: file,
+          })
+        } catch {
+          // Lagu ini dilewati; sisanya tetap bisa diputar.
+        }
+      }
+      const entry = entries.find((e) => e.id === track.id)
+      if (!entry) {
+        setPlayError(t.musicPermissionDenied)
+        return
+      }
+      void playLocalTrack(entry, entries)
+    } catch {
+      setPlayError(t.musicPermissionDenied)
     }
-  }
-
-  function handleTrackClick(track: MusicTrack) {
-    const queue = playlistTracks.map(toQueueEntry)
-    void playLocalTrack(toQueueEntry(track), queue)
-  }
-
-  async function handleFolderFiles(files: File[]) {
-    const entries = files
-      .filter((f) => isAudioFile(f))
-      .map((file) => ({
-        file,
-        relativePath: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
-      }))
-    await music.upload(entries)
   }
 
   const nowPlayingTitle =
@@ -383,8 +366,8 @@ export default function AudioPlayer() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault()
-                void collectDroppedEntries(e.dataTransfer.items).then((entries) =>
-                  music.upload(entries),
+                void collectDroppedHandles(e.dataTransfer.items).then((handles) =>
+                  music.importHandles(handles),
                 )
               }}
             >
@@ -394,7 +377,7 @@ export default function AudioPlayer() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => folderInputRef.current?.click()}
+                  onClick={() => void music.pickFolder()}
                   disabled={music.busy}
                   className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-60"
                 >
@@ -409,20 +392,57 @@ export default function AudioPlayer() {
                     : t.chooseFolder}
                 </button>
               </div>
-              <input
-                ref={folderInputRef}
-                type="file"
-                multiple
-                accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wav"
-                className="hidden"
-                {...({ webkitdirectory: '' } as Record<string, string>)}
-                onChange={(e) => {
-                  void handleFolderFiles(Array.from(e.target.files ?? []))
-                  e.target.value = ''
-                }}
-              />
               <p className="mt-1.5 text-[11px] text-white/45">{t.dropFolderHint}</p>
               {music.error ? <p className="mt-2 text-xs text-red-300">{music.error}</p> : null}
+              {playError ? <p className="mt-2 text-xs text-red-300">{playError}</p> : null}
+
+              {music.roots.length > 0 ? (
+                <div className="mt-2.5 space-y-1.5">
+                  {music.roots.map((root) => (
+                    <div
+                      key={root.id}
+                      className="flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5"
+                    >
+                      <FolderOpen size={14} className="shrink-0 text-white/70" />
+                      <span className="min-w-0 flex-1 truncate text-xs" title={root.name}>
+                        {root.name}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-white/50 tabular-nums">
+                        {music.tracks.filter((tr) => tr.rootId === root.id).length}
+                      </span>
+                      {root.permission !== 'granted' ? (
+                        <button
+                          type="button"
+                          onClick={() => void music.reconnectRoot(root.id)}
+                          disabled={music.busy}
+                          className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold transition hover:bg-white/25 disabled:opacity-50"
+                        >
+                          {t.reconnectFolder}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => void music.rescanRoot(root.id)}
+                        disabled={music.busy}
+                        aria-label={t.rescanFolder}
+                        title={t.rescanFolder}
+                        className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
+                      >
+                        <RefreshCw size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void music.removeFolder(root.id)}
+                        aria-label={t.removeFolder}
+                        title={t.removeFolder}
+                        className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-red-500/30 hover:text-white"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
 
               {music.tracks.length > 0 ? (
                 <>
