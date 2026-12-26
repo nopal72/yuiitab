@@ -319,7 +319,7 @@ export default function NewTab() {
 
       <div
         style={{ gridArea: 'todo' }}
-        className="relative z-10 flex max-h-full min-w-0 flex-col items-end gap-3 justify-self-end self-end overflow-y-auto p-5 pt-0 pl-0"
+        className="relative z-10 flex min-w-0 flex-col items-end gap-3 justify-self-end self-end p-5 pt-0 pl-0"
       >
         <CalendarPanel
           events={calendar.events}

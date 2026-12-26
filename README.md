@@ -4,6 +4,23 @@ Ekstensi browser halaman **New Tab** untuk Chromium (target utama: Brave) yang t
 
 Semua data pribadi (tugas, pin, kegiatan kalender, foto milikmu) tersimpan **lokal di browsermu**. Tidak ada analytics, tidak ada iklan, tidak ada pelacak.
 
+## Tangkapan Layar
+
+![Halaman utama YuiiTab: jam, sapaan, pencarian, fokus, pin, widget kanan atas, kalender, dan tugas](docs/screenshots/main.jpg)
+*Halaman utama — tema Alam, layout Klasik, kalender di atas panel tugas.*
+
+![Panel Pengaturan: tema latar, layout, foto saya lokal, bahasa, dan akun](docs/screenshots/settings.jpg)
+*Pengaturan (gear ⚙) — tema latar, empat layout, Foto Saya lokal, bahasa, dan akun.*
+
+![Panel audio dengan daftar stasiun radio lofi dan preset SomaFM](docs/screenshots/audio.jpg)
+*Focus Audio — radio lofi dari Radio Browser API dan preset SomaFM.*
+
+![Layout Fokus dengan jam besar di tengah dan rail pin ikon-saja](docs/screenshots/fokus.jpg)
+*Layout Fokus — jam mendominasi, pin menjadi rail ikon.*
+
+![Layout Poster dengan jam rata kiri di bawah](docs/screenshots/poster.jpg)
+*Layout Poster — blok jam-sapaan-fokus rata kiri bawah ala majalah.*
+
 ## Fitur
 
 ### Latar & Tema
