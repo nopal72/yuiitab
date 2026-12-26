@@ -2,7 +2,7 @@
 
 YuiiTab is a New Tab page for Chromium (Brave first), inspired by Momentum. It shows the clock, a greeting, a background that changes every day, your favourite links, and today's tasks — pretty much the same small things as any new tab page. The difference is in the details.
 
-There is a calendar of Indonesian holidays, four layouts you can switch between whenever you like, and an interface in seven languages, including Javanese and Sundanese. There is also a music player living on the same page as your tasks: a folder of music on your own computer, internet radio, and nature sounds generated right in the browser. That last part is perhaps the most unexpected thing about a new tab page.
+There is a calendar of Indonesian holidays, four layouts you can switch between whenever you like, and an interface in eleven languages — including Javanese, Sundanese, Batak Toba, Malay, Madurese, and Tetun from Timor. There is also a music player living on the same page as your tasks: a folder of music on your own computer, internet radio, and nature sounds generated right in the browser. That last part is perhaps the most unexpected thing about a new tab page.
 
 All of your personal data — tasks, pins, calendar events, photos, and music — stays in your own browser. No analytics, no ads, no trackers.
 
@@ -90,9 +90,9 @@ On narrow screens (<1024px) every layout falls back to a safe responsive arrange
 - **Per-date events** (title + optional time), a dot marker on the grid, remove per item
 - The Hijri date shows in the detail panel via the browser's built-in Islamic calendar
 
-### Languages (7)
+### Languages (11)
 
-The interface is available in **Bahasa Indonesia, English, 中文 (简体), 日本語, 한국어, Basa Jawa, and Basa Sunda** — picked from gear ⚙ → Language, saved permanently, and applied immediately (including time-of-day greetings, per-locale clock formats, and the document `lang` attribute). Browser detection is used only on the first run.
+The interface is available in **Bahasa Indonesia, English, 中文 (简体), 日本語, 한국어, Basa Jawa, Basa Sunda, Hata Batak (Toba), Bahasa Melayu, Bhâsa Madhurâ, and Lia Tetun** — picked from gear ⚙ → Language, saved permanently, and applied immediately (including time-of-day greetings, per-locale clock formats, and the document `lang` attribute). Browser detection is used only on the first run.
 
 ### Google Sign-In (optional)
 
@@ -165,7 +165,7 @@ Core structure:
 ```
 src/
   newtab/      the New Tab page (layout zone grid, panels, calendar modal)
-  lib/         i18n (7 languages), audio engine, storage, feature hooks
+  lib/         i18n (11 languages), audio engine, storage, feature hooks
   data/        themes & photos, Indonesian holiday dataset, quotes
 scripts/       theme curation downloaders (Wallhaven/Picsum/NASA) & holiday dataset
 public/        theme photos (WebP 1920px) & fonts

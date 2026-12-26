@@ -12,7 +12,7 @@ const CACHE_KEY = 'yuiitab.settings.cache'
 export type LayoutId = 'klasik' | 'fokus' | 'dashboard' | 'poster'
 
 const themeEnum = z.enum(['alam', 'anime', 'kota', 'antariksa', 'minimal', 'ghibli', 'frieren', 'custom'])
-const localeEnum = z.enum(['id', 'en', 'zh', 'ja', 'ko', 'jv', 'su'])
+const localeEnum = z.enum(['id', 'en', 'zh', 'ja', 'ko', 'jv', 'su', 'bbc', 'ms', 'mad', 'tet'])
 
 const settingsV1Schema = z.object({
   version: z.literal(1),
