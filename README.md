@@ -1,10 +1,10 @@
 # YuiiTab
 
-Ekstensi browser halaman **New Tab** untuk Chromium (target utama: Brave) yang terinspirasi Momentum — tetapi dengan opsi kustomisasi jauh lebih banyak: tema wallpaper berkurasi, layout yang bisa diganti, kalender libur Indonesia, timer fokus, tugas, pin web, dukungan 7 bahasa termasuk Bahasa Jawa dan Basa Sunda, dan **pemutar musik utuh bawaan langsung di halaman tab baru** 🎵
+YuiiTab adalah halaman New Tab untuk Chromium (target utama: Brave), terinspirasi oleh Momentum. Ia menampilkan jam, sapaan, latar yang berganti setiap hari, pin web favoritmu, dan tugas hari ini — sebenarnya hal-hal kecil yang sama seperti new tab pada umumnya. Bedanya ada pada detailnya.
 
-> 🎧 **Highlight — musik yang biasanya tidak ada di ekstensi New Tab lain.** Kebanyakan ekstensi sejenis berhenti di wallpaper + todo. YuiiTab menggabungkan tiga sumber audio dalam satu panel: **perpustakaan musik lokal dari folder milikmu sendiri** (playlist otomatis per subfolder, EQ 5-band), **radio internet** lofi/ambient, dan **mixer suara alam generatif** tanpa file audio. Semuanya terhubung ke timer fokus dan kontrol media sistem.
+Ada kalender libur Indonesia, empat layout yang bisa diganti kapan saja, dan antarmuka dalam tujuh bahasa, termasuk Basa Jawa dan Basa Sunda. Ada juga pemutar musik yang tinggal di halaman yang sama dengan tugas-tugasmu: folder musik di komputermu sendiri, radio internet, dan suara alam yang dihasilkan langsung di browser. Bagian terakhir ini mungkin yang paling tidak terduga dari sebuah halaman tab baru.
 
-Semua data pribadi (tugas, pin, kegiatan kalender, foto & musik milikmu) tersimpan **lokal di browsermu**. Tidak ada analytics, tidak ada iklan, tidak ada pelacak.
+Semua data pribadimu — tugas, pin, kegiatan kalender, foto, dan musik — tersimpan di browsermu sendiri. Tidak ada analytics, iklan, atau pelacak.
 
 ## Tangkapan Layar
 
@@ -25,18 +25,15 @@ Semua data pribadi (tugas, pin, kegiatan kalender, foto & musik milikmu) tersimp
 
 ## Fitur
 
-### 🎵 Musik & Suara — Highlight Utama
+### Musik & Suara
 
-Tombol **Musik & Alam** di kiri bawah membuka satu panel dengan tiga tab. Inilah bagian yang paling membedakan YuiiTab dari ekstensi New Tab lain:
+Sebagian besar halaman tab baru berhenti di wallpaper dan daftar tugas. Musik biasanya tinggal di aplikasi lain, yang berarti kamu harus berpindah-pindah hanya untuk menyalakan lagu menemani bekerja. Karena itu YuiiTab membawa pemutarnya ke halaman yang sama, lewat tombol **Musik & Alam** di kiri bawah. Ada tiga tab di dalamnya:
 
-- **🎧 Perpustakaan Lokal (musik milikmu sendiri)**
-  - Pilih folder musikmu sekali — YuiiTab **mengindeks** isinya: judul/artis/album & cover dari tag ID3v2/ID3v1/FLAC, durasi, dan thumbnail cover. Di Chrome/Edge file **tidak disalin sama sekali** (referensi folder lewat File System Access API, audio dibaca langsung dari disk saat diputar); di Brave yang tidak mendukung API itu, file disalin **hanya ke storage lokal browser** sebagai fallback. Apa pun jalurnya, musikmu tidak pernah diunggah ke cloud/repo mana pun
-  - **Playlist terbentuk otomatis dari subfolder** — struktur foldermu langsung jadi playlist; lagu di root folder masuk playlist bernama folder itu. Plus playlist **Favorit** (★ per lagu)
-  - Drag & drop folder ke panel, tombol **Acak** untuk memutar lagu acak dari playlist aktif, mode shuffle untuk lagu berikutnya, pindai ulang folder kapan pun (tambah/hapus lagu di Explorer langsung tercermin), hubungkan ulang izin folder setelah browser direstart
-- **📻 Radio Internet** — ribuan stasiun lofi/chillhip/ambient dari Radio Browser API (gratis, tanpa API key; hanya stream HTTPS yang lolos health-check) + preset SomaFM; pencarian stasiun dan auto-skip ke stasiun berikutnya bila stream mati
-- **🌧️ Suara Alam** — mixer noise generatif WebAudio: Hujan (+ petir acak), Ombak, Hutan, dan Kafe; **tanpa file audio sama sekali**, jalan offline, lengkap dengan preset *Hujan Kafe / Pantai Pagi / Fokus Hutan / Hujan Tenang*
-- **🎚️ EQ 5-band** (120Hz–10kHz, ±9dB) dengan preset Flat, Bass & Mid, Rock, Pop, Jazz, Classical, Vocal, dan Custom yang tersimpan — diterapkan ke musik lokal & suara alam lewat satu rantai audio yang sama (limiter anti-clipping); radio internet melewati EQ agar stream apa adanya
-- Pamutar mini selalu terlihat saat musik bermain, dukungan **Media Session** (tombol media di keyboard/OS menampilkan judul lagu), dan terhubung ke **timer fokus**: mulai fokus = audio mulai, jeda fokus = audio memudar
+- **Perpustakaan lokal** — pilih folder tempat kamu menyimpan musik, dan YuiiTab menyusunnya menjadi daftar putar: judul, artis, dan cover diambil dari tag file (ID3v2/ID3v1/FLAC), sedangkan subfoldermu menjadi playlist sendiri-sendiri. Di Chrome dan Edge, file tidak perlu disalin — YuiiTab cukup mengingat foldernya dan membaca lagu langsung dari disk saat diputar. Di Brave, yang tidak menyediakan cara itu, file disimpan hanya di storage browsermu sendiri. Bagaimanapun jalurnya, musikmu tidak pernah diunggah ke mana pun, dan lagu yang kamu tambahkan di Explorer akan ikut muncul setelah folder dipindai ulang. Ada juga tombol **Acak** untuk satu klik lagu acak dari playlist yang sedang kamu buka, dan tanda ★ untuk lagu favorit
+- **Radio** — stasiun-stasiun lofi, chillhip, dan ambient dari Radio Browser API (gratis, tanpa API key; hanya stream HTTPS yang lolos pemeriksaan) beserta preset SomaFM. Bila sebuah stream mati di tengah jalan, YuiiTab berpindah ke stasiun berikutnya
+- **Suara Alam** — hujan (dengan petir acak), ombak, hutan, dan kafe, dihasilkan langsung oleh WebAudio tanpa file audio apa pun, jadi ia tetap bekerja saat kamu offline. Ada empat preset siap pakai: *Hujan Kafe*, *Pantai Pagi*, *Fokus Hutan*, dan *Hujan Tenang*
+
+Ketiganya berbagi satu rantai audio yang sama, lengkap dengan EQ lima band (preset bawaan plus Custom yang kamu simpan sendiri) dan limiter agar suara tidak pecah. Radio sengaja melewati EQ supaya stream terdengar apa adanya. Saat musik bermain, pemutar mini tetap terlihat di halaman, tombol media di keyboard atau sistem operasi menampilkan judul lagu, dan timer fokus di kanan atas terhubung dengannya: mulai fokus, musik ikut mulai; jeda, musik ikut memudar.
 
 ### Latar & Tema
 - **7 tema kurasi**, masing-masing 12 foto 1920px:
@@ -167,6 +164,4 @@ docs/          checklist manual & kredit tema
 
 ---
 
-Dibuat oleh [@nopal72](https://github.com/nopal72).
-
-Terima kasih sudah mampir. Kalau kamu memakai YuiiTab setiap hari, bintang di repo ini sangat berarti.
+Dibuat oleh [@nopal72](https://github.com/nopal72) — terima kasih sudah mampir. Kalau YuiiTab menemani harimu membuka tab baru, bintang di repo ini akan sangat membantu.
