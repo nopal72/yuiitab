@@ -37,6 +37,12 @@ function normalizeName(raw: string): string {
     .replace(/(^|[\s\-'])(\p{L})/gu, (_match, sep: string, ch: string) => sep + ch.toUpperCase())
 }
 
+function userPhotoUrl(user: User | null): string | null {
+  if (!user) return null
+  const meta = user.user_metadata as Record<string, unknown>
+  return typeof meta.picture === 'string' && meta.picture ? meta.picture : null
+}
+
 function displayName(user: User | null): string | null {
   if (!user) return null
   const meta = user.user_metadata as Record<string, unknown>
@@ -232,6 +238,7 @@ export default function NewTab() {
       <div style={{ gridArea: 'topright' }} className="relative z-20 min-w-0 justify-self-end p-5 pb-0">
         <TopRightBar
         userEmail={user?.email ?? null}
+        userPhotoUrl={userPhotoUrl(user)}
         authBusy={authBusy}
         authError={authError}
         onSignIn={() => void handleGoogleSignIn()}

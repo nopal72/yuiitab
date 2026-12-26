@@ -73,6 +73,7 @@ function LayoutPreview({ layout }: { layout: LayoutId }) {
 
 interface TopRightBarProps {
   userEmail: string | null
+  userPhotoUrl: string | null
   authBusy: boolean
   authError: string | null
   onSignIn: () => void
@@ -114,6 +115,7 @@ function WeatherIcon({ code }: { code: number | null }) {
 
 export default function TopRightBar({
   userEmail,
+  userPhotoUrl,
   authBusy,
   authError,
   onSignIn,
@@ -130,6 +132,7 @@ export default function TopRightBar({
   onOpenCalendar,
 }: TopRightBarProps) {
   const { t: tr } = useLanguage()
+  const [avatarFailed, setAvatarFailed] = useState(false)
   const focusTimer = useFocusTimer()
   const weather = useWeather()
   const custom = useCustomPhotos()
@@ -217,6 +220,26 @@ export default function TopRightBar({
           </span>
         </div>
 
+        {userEmail ? (
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((v) => !v)}
+            title={userEmail}
+            aria-label={tr.account}
+            className="relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 text-sm font-bold text-white ring-1 ring-white/35 transition hover:ring-white/60"
+          >
+            {(userEmail[0] ?? '?').toUpperCase()}
+            {userPhotoUrl && !avatarFailed ? (
+              <img
+                src={userPhotoUrl}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : null}
+          </button>
+        ) : null}
+
         {/* Settings */}
         <button
           type="button"
@@ -229,6 +252,18 @@ export default function TopRightBar({
           <SettingsIcon size={16} />
         </button>
       </div>
+
+      {!userEmail && !settingsOpen ? (
+        <button
+          type="button"
+          onClick={onSignIn}
+          disabled={authBusy}
+          className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow-lg transition hover:bg-gray-100 disabled:opacity-60"
+        >
+          <LogIn size={15} />
+          {authBusy ? tr.signingInGoogle : tr.signInGoogle}
+        </button>
+      ) : null}
 
       {authError && !settingsOpen ? (
         <p className="text-shadow-soft max-w-72 text-right text-xs text-red-200">{authError}</p>

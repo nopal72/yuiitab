@@ -19,7 +19,7 @@ export default defineManifest(({ mode }) => {
     'https://ipapi.co/*',
   ],
   content_security_policy: {
-    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://www.google.com https://cdn.simpleicons.org; media-src 'self' blob: https:; connect-src 'self' https://fdvmlqnoiybckxgrcqvj.supabase.co https://api.open-meteo.com https://api.bigdatacloud.net https://ipapi.co https://*.radio-browser.info https://*.api.radio-browser.info;",
+    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' data: https://www.google.com https://cdn.simpleicons.org https://*.googleusercontent.com; media-src 'self' blob: https:; connect-src 'self' https://fdvmlqnoiybckxgrcqvj.supabase.co https://api.open-meteo.com https://api.bigdatacloud.net https://ipapi.co https://*.radio-browser.info https://*.api.radio-browser.info;",
   },
   oauth2: {
     // Diisi dari VITE_GOOGLE_CLIENT_ID saat build (lihat .env.example)
