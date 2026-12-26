@@ -28,12 +28,22 @@ function greetingKey(hour: number): keyof Messages {
   return 'greetingNight'
 }
 
+/** Normalisasi nama untuk sapaan: rapikan spasi, kecilkan semua, kapitalkan awal tiap kata. */
+function normalizeName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .replace(/(^|[\s\-'])(\p{L})/gu, (_match, sep: string, ch: string) => sep + ch.toUpperCase())
+}
+
 function displayName(user: User | null): string | null {
   if (!user) return null
   const meta = user.user_metadata as Record<string, unknown>
   const full = meta.full_name ?? meta.name ?? meta.given_name
-  if (typeof full === 'string' && full.trim()) return full.trim()
-  return user.email?.split('@')[0] ?? null
+  if (typeof full === 'string' && full.trim()) return normalizeName(full)
+  const emailName = user.email?.split('@')[0]
+  return emailName ? normalizeName(emailName.replace(/[._]+/g, ' ')) : null
 }
 
 function FocusEditor({
@@ -172,6 +182,13 @@ export default function NewTab() {
     hour12: false,
   })
   const name = displayName(user)
+  const greetingText = `${t[greetingKey(now.getHours())]}${name ? `, ${name}` : ''}.`
+  const greetingFontSize =
+    greetingText.length > 44
+      ? 'clamp(1.15rem, 2.2vw, 28px)'
+      : greetingText.length > 32
+        ? 'clamp(1.35rem, 2.8vw, 36px)'
+        : undefined
   const quote = quoteOfDay(now, 'en')
   const effectiveLayout: LayoutId = isNarrow ? 'klasik' : settings.settings.layout
   const todayKeyStr = dateKeyOf(now)
@@ -240,11 +257,12 @@ export default function NewTab() {
       >
       <section className={`relative w-full max-w-3xl px-6 ${effectiveLayout === 'poster' ? 'mx-0 text-left' : 'mx-auto text-center'}`}>
         <p className="hero-clock text-shadow-hero leading-none font-medium tabular-nums">{time}</p>
-        <h1 className="hero-greeting text-shadow-soft mt-4 font-medium">
-          <span className="block truncate">
-            {t[greetingKey(now.getHours())]}
-            {name ? `, ${name}` : ''}.
-          </span>
+        <h1
+          className="hero-greeting text-shadow-soft mt-4 font-medium"
+          style={greetingFontSize ? { fontSize: greetingFontSize } : undefined}
+          title={greetingText}
+        >
+          <span className="block leading-tight">{greetingText}</span>
         </h1>
         {settings.settings.showSearch ? <SearchBar /> : null}
 
