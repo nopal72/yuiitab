@@ -1,8 +1,10 @@
 # YuiiTab
 
-Ekstensi browser halaman **New Tab** untuk Chromium (target utama: Brave) yang terinspirasi Momentum — tetapi dengan opsi kustomisasi jauh lebih banyak: tema wallpaper berkurasi, layout yang bisa diganti, kalender libur Indonesia, timer fokus, radio lofi & noise generatif, tugas, pin web, dan dukungan 7 bahasa termasuk Bahasa Jawa dan Basa Sunda.
+Ekstensi browser halaman **New Tab** untuk Chromium (target utama: Brave) yang terinspirasi Momentum — tetapi dengan opsi kustomisasi jauh lebih banyak: tema wallpaper berkurasi, layout yang bisa diganti, kalender libur Indonesia, timer fokus, tugas, pin web, dukungan 7 bahasa termasuk Bahasa Jawa dan Basa Sunda, dan **pemutar musik utuh bawaan langsung di halaman tab baru** 🎵
 
-Semua data pribadi (tugas, pin, kegiatan kalender, foto milikmu) tersimpan **lokal di browsermu**. Tidak ada analytics, tidak ada iklan, tidak ada pelacak.
+> 🎧 **Highlight — musik yang biasanya tidak ada di ekstensi New Tab lain.** Kebanyakan ekstensi sejenis berhenti di wallpaper + todo. YuiiTab menggabungkan tiga sumber audio dalam satu panel: **perpustakaan musik lokal dari folder milikmu sendiri** (playlist otomatis per subfolder, EQ 5-band), **radio internet** lofi/ambient, dan **mixer suara alam generatif** tanpa file audio. Semuanya terhubung ke timer fokus dan kontrol media sistem.
+
+Semua data pribadi (tugas, pin, kegiatan kalender, foto & musik milikmu) tersimpan **lokal di browsermu**. Tidak ada analytics, tidak ada iklan, tidak ada pelacak.
 
 ## Tangkapan Layar
 
@@ -13,7 +15,7 @@ Semua data pribadi (tugas, pin, kegiatan kalender, foto milikmu) tersimpan **lok
 *Pengaturan (gear ⚙) — tema latar, empat layout, Foto Saya lokal, bahasa, dan akun.*
 
 ![Panel audio dengan daftar stasiun radio lofi dan preset SomaFM](docs/screenshots/audio.jpg)
-*Focus Audio — radio lofi dari Radio Browser API dan preset SomaFM.*
+*Musik & Alam — panel audio dengan radio lofi (Radio Browser + preset SomaFM), mixer suara alam, perpustakaan folder musik lokal, dan EQ 5-band.*
 
 ![Layout Fokus dengan jam besar di tengah dan rail pin ikon-saja](docs/screenshots/fokus.jpg)
 *Layout Fokus — jam mendominasi, pin menjadi rail ikon.*
@@ -22,6 +24,19 @@ Semua data pribadi (tugas, pin, kegiatan kalender, foto milikmu) tersimpan **lok
 *Layout Poster — blok jam-sapaan-fokus rata kiri bawah ala majalah.*
 
 ## Fitur
+
+### 🎵 Musik & Suara — Highlight Utama
+
+Tombol **Musik & Alam** di kiri bawah membuka satu panel dengan tiga tab. Inilah bagian yang paling membedakan YuiiTab dari ekstensi New Tab lain:
+
+- **🎧 Perpustakaan Lokal (musik milikmu sendiri)**
+  - Pilih folder musikmu sekali — YuiiTab **mengindeks** isinya: judul/artis/album & cover dari tag ID3v2/ID3v1/FLAC, durasi, dan thumbnail cover. Di Chrome/Edge file **tidak disalin sama sekali** (referensi folder lewat File System Access API, audio dibaca langsung dari disk saat diputar); di Brave yang tidak mendukung API itu, file disalin **hanya ke storage lokal browser** sebagai fallback. Apa pun jalurnya, musikmu tidak pernah diunggah ke cloud/repo mana pun
+  - **Playlist terbentuk otomatis dari subfolder** — struktur foldermu langsung jadi playlist; lagu di root folder masuk playlist bernama folder itu. Plus playlist **Favorit** (★ per lagu)
+  - Drag & drop folder ke panel, tombol **Acak** untuk memutar lagu acak dari playlist aktif, mode shuffle untuk lagu berikutnya, pindai ulang folder kapan pun (tambah/hapus lagu di Explorer langsung tercermin), hubungkan ulang izin folder setelah browser direstart
+- **📻 Radio Internet** — ribuan stasiun lofi/chillhip/ambient dari Radio Browser API (gratis, tanpa API key; hanya stream HTTPS yang lolos health-check) + preset SomaFM; pencarian stasiun dan auto-skip ke stasiun berikutnya bila stream mati
+- **🌧️ Suara Alam** — mixer noise generatif WebAudio: Hujan (+ petir acak), Ombak, Hutan, dan Kafe; **tanpa file audio sama sekali**, jalan offline, lengkap dengan preset *Hujan Kafe / Pantai Pagi / Fokus Hutan / Hujan Tenang*
+- **🎚️ EQ 5-band** (120Hz–10kHz, ±9dB) dengan preset Flat, Bass & Mid, Rock, Pop, Jazz, Classical, Vocal, dan Custom yang tersimpan — diterapkan ke musik lokal & suara alam lewat satu rantai audio yang sama (limiter anti-clipping); radio internet melewati EQ agar stream apa adanya
+- Pamutar mini selalu terlihat saat musik bermain, dukungan **Media Session** (tombol media di keyboard/OS menampilkan judul lagu), dan terhubung ke **timer fokus**: mulai fokus = audio mulai, jeda fokus = audio memudar
 
 ### Latar & Tema
 - **7 tema kurasi**, masing-masing 12 foto 1920px:
@@ -58,12 +73,6 @@ Di layar sempit (<1024px) semua layout otomatis memakai susunan responsif yang a
 - **Tanggal merah Indonesia** lengkap untuk 2026 (termasuk cuti bersama SKB 3 Menteri seperti 18 Agustus & 24 Desember) — dibundel dari dayoffapi, Minggu juga merah
 - **Input kegiatan per tanggal** (judul + jam opsional), titik penanda di grid, hapus per item
 - Tanggal Hijriah tampil di panel detail via kalender Islam bawaan browser
-
-### Musik & Suara (Focus Audio)
-- Tombol **Musik & Alam** di kiri bawah membuka panel audio:
-  - **Radio** — stasiun lofi/chillhip/ambient dari Radio Browser API (gratis, tanpa key; hanya stream HTTPS yang lolos health-check) + preset SomaFM; pencarian stasiun, auto-skip ke stasiun berikutnya bila stream mati
-  - **Suara Alam** — mixer noise generatif WebAudio: Hujan (+petir acak), Ombak, Hutan, Kafe; tanpa file audio sama sekali, jalan offline, plus preset *Hujan Kafe / Pantai Pagi / Fokus Hutan / Hujan Tenang*
-- Pamutar mini saat musik bermain, dukungan Media Session (tombol media di keyboard/OS), dan terhubung ke timer fokus: mulai fokus = audio mulai, jeda fokus = audio memudar
 
 ### Bahasa (7)
 Antarmuka tersedia dalam **Bahasa Indonesia, English, 中文 (简体), 日本語, 한국어, Basa Jawa, dan Basa Sunda** — dipilih dari gear ⚙ → Bahasa, tersimpan permanen, dan langsung diterapkan (termasuk sapaan waktu, format jam per locale, dan atribut `lang` dokumen). Deteksi otomatis browser dipakai hanya saat pertama kali.
@@ -115,13 +124,14 @@ Build dari sumber membaca file `.env` (salin dari `.env.example`):
 | Tambah & centang tugas | Panel **Tugas Hari Ini** kanan bawah |
 | Lihat/tambah kegiatan | Klik widget tanggal kanan atas, atau panel kalender di atas tugas |
 | Mulai sesi fokus + musik | Klik lingkaran fokus kanan atas, atau tombol **Musik & Alam** |
+| Putar musik dari folder sendiri | **Musik & Alam → Perpustakaan → Pilih Folder Musik**, lalu klik lagu atau **Acak** |
 | Ganti bahasa | Gear ⚙ → Bahasa |
 
-Semua data sebelum rilis ini bersifat **lokal per perangkat** (chrome.storage.local + IndexedDB untuk foto). Sinkronisasi antar-device adalah roadmap berikutnya.
+Data bersifat **local-first**: halaman selalu dirender dari chrome.storage.local + IndexedDB (foto & musik lokal) tanpa menunggu jaringan. Bila kamu login Google, tugas/pin/kegiatan kalender **tersinkron teks-saja** ke Supabase milikmu sendiri dan bisa dimatikan per kategori di Pengaturan → Data & Privasi (Kalender default mati). File foto dan musik **tidak pernah** ikut tersinkron ke mana pun.
 
 ## Privasi
 
-- Foto yang kamu upload (tema Foto Saya) **tidak pernah meninggalkan perangkatmu** — tidak ke cloud, tidak ke repo, tidak ke mana pun; sengaja begitu agar proyek open-source ini tidak pernah menampung data pengguna
+- Foto yang kamu upload (tema Foto Saya) dan file musik dari foldermu **tidak pernah meninggalkan perangkatmu** — tidak ke cloud, tidak ke repo, tidak ke mana pun; sengaja begitu agar proyek open-source ini tidak pernah menampung data pengguna. Di Chrome/Edge musik hanya diindeks sebagai referensi folder; di Brave salinannya pun hanya berada di IndexedDB profil browsermu sendiri
 - Tidak ada analytics/telemetry pihak ketiga; panggilan jaringan hanya ke: Supabase (login, bila dikonfigurasi), Open-Meteo + BigDataCloud/ipapi (cuaca), Radio Browser API + stream stasiun (musik), layanan favicon Google & Simple Icons (ikon pin), dan DNS-over-HTTPS tidak dipakai
 - Izin lokasi untuk cuaca hanya dipakai mengambil koordinat; penolakanmu dihormati dengan fallback IP/Semarang dan tidak ditanya ulang selama 7 hari
 
@@ -150,10 +160,10 @@ docs/          checklist manual & kredit tema
 
 ## Roadmap
 
-- Sinkronisasi akun (Supabase) untuk tugas/pin/kegiatan antar-device
-- Library musik lokal (file milikmu sendiri, pola sama dengan Foto Saya)
+- Sinkronisasi pengaturan (tema/bahasa/EQ) antar-device lewat tabel profil Supabase
 - Kegiatan berulang di kalender (mis. ulang tahun) dan dataset libur 2027+
 - Lokalisasi kutipan harian untuk bahasa lain
+- Rilis otomatis lewat GitHub Actions
 
 ---
 
