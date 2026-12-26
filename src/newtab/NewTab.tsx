@@ -87,7 +87,7 @@ function FocusEditor({
 
 const LAYOUT_AREAS: Record<LayoutId, string> = {
   klasik: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
-  fokus: '"topright topright topright" "center center center" "bottomleft bottomcenter todo"',
+  fokus: '"topright topright topright" "center center todo" "bottomleft bottomcenter todo"',
   dashboard: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
   poster: '"pins topright topright" "pins center todo" "bottomleft bottomcenter todo"',
 }
