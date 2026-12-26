@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   CalendarDays,
+  AtSign,
   Cloud,
-  Github,
   CloudDrizzle,
   CloudFog,
   CloudLightning,
@@ -518,7 +518,7 @@ export default function TopRightBar({
               rel="noreferrer"
               className="flex items-center gap-2 text-sm text-white/80 transition hover:text-white"
             >
-              <Github size={15} className="shrink-0" />
+              <AtSign size={15} className="shrink-0" />
               <span>{fmt(tr.githubCredit, { user: 'nopal72' })}</span>
             </a>
           </div>
