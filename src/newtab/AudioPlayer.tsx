@@ -17,6 +17,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Square,
   SlidersHorizontal,
   Star,
   Trash2,
@@ -50,13 +51,8 @@ import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
 import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
 import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
 import { useYoutube } from '../lib/useYoutube'
-import {
-  embedPlaylistUrl,
-  embedVideoUrl,
-  parsePlaylistId,
-  watchUrl,
-  YtApiError,
-} from '../lib/youtube'
+import { parsePlaylistId, watchUrl, YtApiError } from '../lib/youtube'
+import browser from 'webextension-polyfill'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -188,6 +184,37 @@ async function collectDroppedFiles(
     if (entry) await walk(entry, entry.name)
   }
   return out
+}
+
+interface OffscreenApi {
+  createDocument(options: {
+    url: string
+    reasons: string[]
+    justification: string
+  }): Promise<void>
+  closeDocument(): Promise<void>
+  hasDocument?: () => Promise<boolean>
+}
+
+function offscreenApi(): OffscreenApi | undefined {
+  return (globalThis as { chrome?: { offscreen?: OffscreenApi } }).chrome?.offscreen
+}
+
+async function ensureOffscreen(): Promise<void> {
+  const api = offscreenApi()
+  if (!api?.createDocument) throw new Error('offscreen unavailable')
+  const exists = api.hasDocument ? await api.hasDocument().catch(() => false) : false
+  if (!exists) {
+    await api.createDocument({
+      url: 'offscreen.html',
+      reasons: ['AUDIO_PLAYBACK'],
+      justification: 'YouTube music keeps playing after the panel closes',
+    })
+  }
+}
+
+async function sendToOffscreen(message: Record<string, unknown>): Promise<unknown> {
+  return browser.runtime.sendMessage({ target: 'offscreen', ...message })
 }
 
 function bandLabel(freq: number): string {
@@ -334,16 +361,40 @@ export default function AudioPlayer() {
   )
 
   const playYt = useCallback(
-    (playlistId: string, index: number) => {
+    async (playlistId: string, index: number) => {
       stopAll()
       if (playlistId !== ytSelectedId) ytPlayedRef.current.clear()
       ytPlayedRef.current.add(index)
       setYtSelectedId(playlistId)
       setYtIndex(index)
       setYtPlaying(true)
+      const playlist = yt.playlists.find((p) => p.id === playlistId)
+      try {
+        await ensureOffscreen()
+        await sendToOffscreen({
+          type: 'ytPlay',
+          playlistId,
+          title: playlist?.title ?? '',
+          tracks: playlist?.tracks ?? [],
+          index,
+          shuffle: ytShuffle,
+        })
+      } catch {
+        setYtPlaying(false)
+        setYtError(t.ytLoadError)
+      }
     },
-    [ytSelectedId],
+    [ytSelectedId, yt.playlists, ytShuffle, t],
   )
+
+  const stopYt = useCallback(async () => {
+    setYtPlaying(false)
+    try {
+      await offscreenApi()?.closeDocument()
+    } catch {
+      // Dokumen sudah tertutup — abaikan.
+    }
+  }, [])
 
   // Sumber audio lain (radio/lokal/noise) mengambil alih: embed YouTube berhenti.
   const [prevEngineMode, setPrevEngineMode] = useState(engine.mode)
@@ -356,77 +407,43 @@ export default function AudioPlayer() {
     setYtSelectedId(null)
   }
 
-  // Event player embed (postMessage): lagu selesai -> lanjut lagu berikutnya
-  // yang bisa di-embed; error embed -> tandai lagu itu permanen.
+  // Sumber audio lain mengambil alih -> player latar YouTube dimatikan.
   useEffect(() => {
-    if (!ytPlaying || !ytSelected) return
-    function onMessage(ev: MessageEvent) {
-      if (!ev.origin.includes('youtube')) return
-      let data: unknown
+    if (!engine.mode) return
+    void (async () => {
       try {
-        data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data
+        await offscreenApi()?.closeDocument()
       } catch {
-        return
+        // Dokumen sudah tertutup — abaikan.
       }
-      if (!data || typeof data !== 'object') return
-      const msg = data as {
-        event?: string
-        info?: number | { playerState?: number; playbackState?: number }
-        data?: number
-      }
-      const tracks = ytSelected?.tracks
-      if (!tracks || tracks.length === 0) return
-      // Player mengirim state sebagai angka langsung pada info (bukan objek)
-      // untuk onStateChange versi postMessage — terima keduanya.
-      const playerState =
-        typeof msg.info === 'number'
-          ? msg.info
-          : (msg.info?.playerState ?? msg.info?.playbackState)
-      if (msg.event === 'onStateChange' && playerState === 0) {
-        const next = nextYtIndex(tracks, ytIndex)
-        if (next >= 0) {
-          ytPlayedRef.current.add(next)
-          setYtIndex(next)
-        }
-      }
-      if (msg.event === 'onError') {
-        const code =
-          typeof msg.data === 'number' ? msg.data : (msg.info as unknown as number)
-        if (code === 100 || code === 101 || code === 150) {
-          const current = tracks[ytIndex]
-          if (current?.embeddable) {
-            void yt.markEmbeddable(ytSelected.id, current.videoId, false)
-          }
-          const next = nextYtIndex(tracks, ytIndex)
-          if (next >= 0) {
-            ytPlayedRef.current.add(next)
-            setYtIndex(next)
-          }
-        }
-      }
-    }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
-  }, [ytPlaying, ytSelected, ytIndex, yt, ytShuffle, nextYtIndex])
+    })()
+  }, [engine.mode])
 
-  // Fallback auto-lanjut berbasis durasi: kanal postMessage player tidak
-  // selalu hidup dari origin extension, jadi bila durasi lagu diketahui
-  // (jalur API key), majukan antrean lewat timer setelah lagu selesai.
+  // Sinkronkan status dari dokumen offscreen (lagu bisa tetap bermain
+  // saat panel/New Tab ditutup, lalu dibuka lagi).
   useEffect(() => {
-    if (!ytPlaying || !ytSelected?.tracks) return
-    const current = ytSelected.tracks[ytIndex]
-    if (!current || current.durationSec === null) return
-    const timer = window.setTimeout(
-      () => {
-        const tracks = ytSelected.tracks
-        if (!tracks) return
-        const next = nextYtIndex(tracks, ytIndex)
-        if (next >= 0) playYt(ytSelected.id, next)
-      },
-      (current.durationSec + 3) * 1000,
-    )
-    return () => window.clearTimeout(timer)
-  }, [ytPlaying, ytSelected, ytIndex, ytShuffle, nextYtIndex, playYt])
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = (await sendToOffscreen({ type: 'ytStatus' })) as
+          | { status?: { playing?: boolean; playlistId?: string; index?: number; shuffle?: boolean } }
+          | undefined
+        const st = res?.status
+        if (!cancelled && st?.playing && st.playlistId) {
+          setYtSelectedId(st.playlistId)
+          setYtIndex(st.index ?? 0)
+          setYtPlaying(true)
+          if (typeof st.shuffle === 'boolean') setYtShuffle(st.shuffle)
+        }
+      } catch {
+        // Dokumen offscreen belum ada — tidak ada yang diputar.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
 
   // Segarkan daftar lagu otomatis bila cache-nya sudah tua (>1 menit),
   // supaya lagu yang baru ditambah ke playlist YouTube ikut muncul.
@@ -1076,7 +1093,13 @@ export default function AudioPlayer() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setYtShuffle((v) => !v)}
+                          onClick={() => {
+                            const next = !ytShuffle
+                            setYtShuffle(next)
+                            void sendToOffscreen({ type: 'ytSetShuffle', shuffle: next }).catch(
+                              () => {},
+                            )
+                          }}
                           aria-pressed={ytShuffle}
                           title={t.shufflePlaylist}
                           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
@@ -1090,21 +1113,32 @@ export default function AudioPlayer() {
                       </div>
                       {ytPlaying ? (
                         <>
-                          <iframe
-                            key={`${ytSelected.id}-${ytIndex}`}
-                            src={
-                              ytSelected.tracks && ytSelected.tracks.length > 0
-                                ? embedVideoUrl(
-                                    ytSelected.tracks[ytIndex]?.videoId ?? ytSelected.tracks[0].videoId,
-                                  )
-                                : embedPlaylistUrl(ytSelected.id, ytIndex, true, window.location.origin)
-                            }
-                            referrerPolicy="strict-origin-when-cross-origin"
-                            title={ytSelected.title}
-                            className="aspect-video w-full rounded-xl bg-black"
-                            allow="autoplay; encrypted-media; picture-in-picture"
-                            allowFullScreen
-                          />
+                          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-2.5 py-2">
+                            {ytSelected.tracks?.[ytIndex] ? (
+                              <img
+                                src={`https://i.ytimg.com/vi/${ytSelected.tracks[ytIndex].videoId}/mqdefault.jpg`}
+                                alt=""
+                                className="h-9 w-16 shrink-0 rounded-md object-cover"
+                              />
+                            ) : null}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium">
+                                {ytSelected.tracks?.[ytIndex]?.title ?? ytSelected.title}
+                              </span>
+                              <span className="block truncate text-[11px] text-white/55">
+                                {ytSelected.tracks?.[ytIndex]?.channelTitle ?? ''}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void stopYt()}
+                              aria-label={t.stop}
+                              title={t.stop}
+                              className="shrink-0 rounded-full p-2 text-white/80 transition hover:bg-red-500/30 hover:text-white"
+                            >
+                              <Square size={13} />
+                            </button>
+                          </div>
                           <p className="mt-1.5 text-[11px] text-white/45">{t.ytEmbedNote}</p>
                         </>
                       ) : (
