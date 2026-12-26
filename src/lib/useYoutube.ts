@@ -67,11 +67,16 @@ export function useYoutube() {
         if (!doc.apiKey) {
           const feed = await fetchPlaylistFeed(id).catch(() => null)
           if (feed && feed.tracks.length > 0) {
+            // Feed bisa sebagian/kedaluwarsa sesaat — jangan pernah mengecilkan daftar.
+            const tracks =
+              feed.tracks.length >= (existing.tracks?.length ?? 0)
+                ? feed.tracks
+                : existing.tracks
             const refreshed: SavedPlaylist = {
               ...existing,
               title: feed.title || existing.title,
-              tracks: feed.tracks,
-              itemCount: feed.tracks.length,
+              tracks,
+              itemCount: tracks?.length ?? feed.tracks.length,
               tracksFetchedAt: Date.now(),
             }
             await persist({
@@ -124,17 +129,18 @@ export function useYoutube() {
         }
         await persist({
           ...doc,
-          playlists: doc.playlists.map((p) =>
-            p.id === playlistId
-              ? {
-                  ...p,
-                  title: feed.title || p.title,
-                  tracks: feed.tracks,
-                  itemCount: feed.tracks.length,
-                  tracksFetchedAt: Date.now(),
-                }
-              : p,
-          ),
+          playlists: doc.playlists.map((p) => {
+            if (p.id !== playlistId) return p
+            const tracks =
+              feed.tracks.length >= (p.tracks?.length ?? 0) ? feed.tracks : p.tracks
+            return {
+              ...p,
+              title: feed.title || p.title,
+              tracks,
+              itemCount: tracks?.length ?? feed.tracks.length,
+              tracksFetchedAt: Date.now(),
+            }
+          }),
         })
         return
       }

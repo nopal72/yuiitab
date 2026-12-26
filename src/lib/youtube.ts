@@ -261,16 +261,21 @@ async function fetchVideoInfo(
 export async function fetchPlaylistFeed(
   playlistId: string,
 ): Promise<{ title: string; tracks: YtTrack[] } | null> {
-  try {
-    const res = await fetch(
-      `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`,
-    )
-    if (!res.ok) return null
-    const xml = await res.text()
-    const doc = new DOMParser().parseFromString(xml, 'application/xml')
-    const feedTitle = doc.querySelector(':scope > title')?.textContent?.trim()
-    if (!feedTitle) return null
-    const tracks: YtTrack[] = []
+  // Feed ini kadang menjawab terpotong (mis. hanya 1 entri) — coba sampai
+  // 3 kali dengan cache-buster berbeda dan pakai hasil dengan entri terbanyak.
+  let best: { title: string; tracks: YtTrack[] } | null = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(
+        `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}&ts=${Date.now()}`,
+        { signal: AbortSignal.timeout(8_000) },
+      )
+      if (!res.ok) continue
+      const xml = await res.text()
+      const doc = new DOMParser().parseFromString(xml, 'application/xml')
+      const feedTitle = doc.querySelector(':scope > title')?.textContent?.trim()
+      if (!feedTitle) continue
+      const tracks: YtTrack[] = []
     doc.querySelectorAll(':scope > entry').forEach((entry, i) => {
       const videoId = entry.querySelector('videoId')?.textContent?.trim()
       if (!videoId) return
@@ -283,23 +288,32 @@ export async function fetchPlaylistFeed(
         embeddable: true,
       })
     })
-    // Tandai yang tidak boleh di-embed lewat oEmbed resmi (401 = tidak bisa embed).
-    await Promise.all(
-      tracks.map(async (track) => {
-        try {
-          const res = await fetch(
-            `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${track.videoId}`)}&format=json`,
-          )
-          track.embeddable = res.ok
-        } catch {
-          track.embeddable = true
-        }
-      }),
-    )
-    return { title: feedTitle, tracks }
-  } catch {
-    return null
+      if (!best || tracks.length > best.tracks.length) {
+        best = { title: feedTitle, tracks }
+      }
+      if (best.tracks.length >= 15) break
+    } catch {
+      // Percobaan ini gagal — lanjut ke percobaan berikutnya.
+    }
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 500))
   }
+  if (!best) return null
+  const { title: feedTitle, tracks } = best
+  // Tandai yang tidak boleh di-embed lewat oEmbed resmi (401 = tidak bisa embed).
+  await Promise.all(
+    tracks.map(async (track) => {
+      try {
+        const res = await fetch(
+          `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${track.videoId}`)}&format=json`,
+          { signal: AbortSignal.timeout(4_000) },
+        )
+        track.embeddable = res.ok
+      } catch {
+        track.embeddable = true
+      }
+    }),
+  )
+  return { title: feedTitle, tracks }
 }
 
 export async function fetchPlaylistTracks(
