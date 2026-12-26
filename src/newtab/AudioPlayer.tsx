@@ -330,6 +330,8 @@ export default function AudioPlayer() {
   }
 
   const ytSelected = yt.playlists.find((p) => p.id === ytSelectedId) ?? null
+  // Bar transport bawah panel mengikuti YouTube saat tab-nya aktif / sedang diputar.
+  const ytTransport = tab === 'youtube' || ytPlaying
 
   function ytErrorText(err: unknown): string {
     if (err instanceof YtApiError) {
@@ -1313,31 +1315,70 @@ export default function AudioPlayer() {
           </div>
 
           <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3">
-            <button
-              type="button"
-              onClick={() => void togglePlayback()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-gray-800 shadow transition hover:bg-gray-100"
-              aria-label={engine.playing ? t.pause : t.play}
-            >
-              {engine.loading ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : engine.playing ? (
-                <Pause size={16} />
-              ) : (
-                <Play size={16} className="ml-0.5" />
-              )}
-            </button>
-            <Volume2 size={16} className="shrink-0 text-white/70" />
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={engine.volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-              className="w-full accent-emerald-300"
-              aria-label={t.volume}
-            />
+            {ytTransport ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (ytPlaying) {
+                      void stopYt()
+                    } else if (ytSelected) {
+                      let start = ytIndex
+                      if (ytShuffle && ytSelected.tracks && ytSelected.tracks.length > 0) {
+                        const picked = nextYtIndex(ytSelected.tracks, -1)
+                        if (picked >= 0) start = picked
+                      }
+                      void playYt(ytSelected.id, start)
+                    }
+                  }}
+                  disabled={!ytPlaying && !ytSelected}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-gray-800 shadow transition hover:bg-gray-100 disabled:opacity-50"
+                  aria-label={ytPlaying ? t.stop : t.play}
+                  title={ytPlaying ? t.stop : t.play}
+                >
+                  {ytPlaying ? <Square size={15} /> : <Play size={16} className="ml-0.5" />}
+                </button>
+                <Volume2 size={16} className="shrink-0 text-white/40" />
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={engine.volume}
+                  disabled
+                  className="w-full opacity-40"
+                  aria-label={t.volume}
+                />
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void togglePlayback()}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-gray-800 shadow transition hover:bg-gray-100"
+                  aria-label={engine.playing ? t.pause : t.play}
+                >
+                  {engine.loading ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : engine.playing ? (
+                    <Pause size={16} />
+                  ) : (
+                    <Play size={16} className="ml-0.5" />
+                  )}
+                </button>
+                <Volume2 size={16} className="shrink-0 text-white/70" />
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={engine.volume}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="w-full"
+                  aria-label={t.volume}
+                />
+              </>
+            )}
           </div>
         </section>
       ) : null}

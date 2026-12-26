@@ -26,7 +26,7 @@ function embedVideoUrl(videoId) {
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`
 }
 
-function embedPlaylistUrl(id) {
+function embedPlaylistUrl(id, atIndex) {
   const origin = `chrome-extension://${chrome.runtime.id}`
   const params = new URLSearchParams({
     listType: 'playlist',
@@ -36,6 +36,7 @@ function embedPlaylistUrl(id) {
     origin,
     widget_referrer: `https://yuiitab.${chrome.runtime.id}`,
   })
+  if (typeof atIndex === 'number' && atIndex > 0) params.set('index', String(atIndex + 1))
   return `https://www.youtube-nocookie.com/embed?${params.toString()}`
 }
 
@@ -76,10 +77,11 @@ function loadCurrent() {
     setSession('', '')
     return
   }
-  ensureIframe(embedVideoUrl(track.videoId))
   played.add(index)
   setSession(track.title, track.channelTitle)
   if (typeof track.durationSec === 'number') {
+    // Durasi diketahui (jalur API key): embed per-video + timer maju sendiri.
+    ensureIframe(embedVideoUrl(track.videoId))
     timer = setTimeout(() => {
       const next = pickNext(index)
       if (next >= 0) {
@@ -87,6 +89,10 @@ function loadCurrent() {
         loadCurrent()
       }
     }, (track.durationSec + 3) * 1000)
+  } else {
+    // Durasi tak diketahui (feed): serahkan maju-lagunya ke player playlist
+    // resmi YouTube sendiri agar lagu selesai tetap lanjut otomatis.
+    ensureIframe(embedPlaylistUrl(playlistId, index))
   }
 }
 
