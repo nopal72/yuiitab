@@ -270,7 +270,7 @@ export default function TopRightBar({
       ) : null}
 
       {settingsOpen ? (
-        <div className="glass-panel absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl p-4 text-left shadow-2xl">
+        <div className="absolute top-full right-0 z-30 mt-2 max-h-[calc(100vh-10rem)] w-[26rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/12 bg-neutral-900/95 p-4 text-left shadow-2xl backdrop-blur-xl">
           <h2 className="text-sm font-semibold">{tr.settings}</h2>
 
           <div className="mt-3 border-t border-white/10 pt-3">
