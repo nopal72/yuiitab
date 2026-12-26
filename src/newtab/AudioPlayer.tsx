@@ -5,11 +5,14 @@ import {
   CloudRain,
   Coffee,
   Disc3,
+  ExternalLink,
   FolderOpen,
+  ListMusic,
   Loader2,
   Music2,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   Search,
   Shuffle,
@@ -20,6 +23,7 @@ import {
   Trees,
   Volume2,
   Waves,
+  SquarePlay,
   X,
 } from 'lucide-react'
 import {
@@ -45,6 +49,9 @@ import { fmt, useLanguage } from '../lib/i18n'
 import { EQ_BANDS, EQ_PRESETS } from '../lib/eqPresets'
 import { formatDuration, useMusicLibrary, type MusicTrack } from '../lib/useMusicLibrary'
 import { getMusicFile, isAudioFile } from '../lib/musicLibrary'
+import { useYoutube } from '../lib/useYoutube'
+import { embedPlaylistUrl, watchUrl, YtApiError } from '../lib/youtube'
+import { supabase } from '../lib/supabaseClient'
 
 function StationRow({ station }: { station: RadioStation }) {
   const { t } = useLanguage()
@@ -188,7 +195,15 @@ export default function AudioPlayer() {
   const engine = useAudioEngineState()
   const music = useMusicLibrary()
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<'radio' | 'noise' | 'library'>('radio')
+  const [tab, setTab] = useState<'radio' | 'noise' | 'library' | 'youtube'>('radio')
+  const yt = useYoutube()
+  const [ytInput, setYtInput] = useState('')
+  const [ytKeyDraft, setYtKeyDraft] = useState('')
+  const [ytSelectedId, setYtSelectedId] = useState<string | null>(null)
+  const [ytPlaying, setYtPlaying] = useState(false)
+  const [ytBusy, setYtBusy] = useState(false)
+  const [ytError, setYtError] = useState<string | null>(null)
+  const [ytIndex, setYtIndex] = useState(0)
   const [stations, setStations] = useState<RadioStation[]>([])
   const [stationsLoading, setStationsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -276,6 +291,35 @@ export default function AudioPlayer() {
     }
   }
 
+  const ytSelected = yt.playlists.find((p) => p.id === ytSelectedId) ?? null
+
+  function ytErrorText(err: unknown): string {
+    if (err instanceof YtApiError) {
+      if (err.code === 'quota') return t.ytQuotaError
+      if (err.code === 'invalid-key') return t.ytInvalidKeyError
+      return t.ytLoadError
+    }
+    return t.ytLoadError
+  }
+
+  function playYt(playlistId: string, index: number) {
+    stopAll()
+    setYtSelectedId(playlistId)
+    setYtIndex(index)
+    setYtPlaying(true)
+  }
+
+  // Sumber audio lain (radio/lokal/noise) mengambil alih: embed YouTube berhenti.
+  const [prevEngineMode, setPrevEngineMode] = useState(engine.mode)
+  if (prevEngineMode !== engine.mode) {
+    setPrevEngineMode(engine.mode)
+    if (engine.mode && ytPlaying) setYtPlaying(false)
+  }
+  if (ytSelectedId && yt.loaded && !yt.playlists.some((p) => p.id === ytSelectedId)) {
+    setYtPlaying(false)
+    setYtSelectedId(null)
+  }
+
   const nowPlayingTitle =
     engine.mode === 'radio'
       ? (engine.station?.name ?? 'Radio')
@@ -312,7 +356,7 @@ export default function AudioPlayer() {
                 type="button"
                 onClick={() => setTab('radio')}
                 aria-pressed={tab === 'radio'}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
                   tab === 'radio' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
                 }`}
               >
@@ -322,7 +366,7 @@ export default function AudioPlayer() {
                 type="button"
                 onClick={() => setTab('noise')}
                 aria-pressed={tab === 'noise'}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
                   tab === 'noise' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
                 }`}
               >
@@ -332,11 +376,21 @@ export default function AudioPlayer() {
                 type="button"
                 onClick={() => setTab('library')}
                 aria-pressed={tab === 'library'}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
                   tab === 'library' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
                 }`}
               >
                 {t.libraryTab}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('youtube')}
+                aria-pressed={tab === 'youtube'}
+                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
+                  tab === 'youtube' ? 'bg-white text-gray-800' : 'text-white/75 hover:text-white'
+                }`}
+              >
+                {t.ytTab}
               </button>
             </div>
             <button
@@ -409,7 +463,7 @@ export default function AudioPlayer() {
               </div>
               <p className="mt-3 text-xs leading-relaxed text-white/55">{t.noiseHint}</p>
             </>
-          ) : (
+          ) : tab === 'library' ? (
             <div
               className="mt-3"
               onDragOver={(e) => e.preventDefault()}
@@ -664,6 +718,264 @@ export default function AudioPlayer() {
                   </div>
                 </>
               ) : null}
+            </div>
+          ) : (
+            <div className="mt-3">
+              <div className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2">
+                <SquarePlay size={14} className="shrink-0 text-white/60" />
+                <input
+                  value={ytInput}
+                  onChange={(e) => setYtInput(e.target.value)}
+                  placeholder={t.ytPlaceholder}
+                  className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/50"
+                  aria-label={t.ytPlaceholder}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      document.getElementById('yt-add-btn')?.click()
+                    }
+                  }}
+                />
+                <button
+                  id="yt-add-btn"
+                  type="button"
+                  disabled={ytBusy || !ytInput.trim()}
+                  onClick={() => {
+                    setYtBusy(true)
+                    setYtError(null)
+                    void yt
+                      .addPlaylistByInput(ytInput)
+                      .then(async (saved) => {
+                        setYtInput('')
+                        setYtSelectedId(saved.id)
+                        setYtIndex(0)
+                        setYtPlaying(false)
+                        if (yt.apiKey) {
+                          await yt.loadTracks(saved.id).catch((err) => {
+                            setYtError(ytErrorText(err))
+                          })
+                        }
+                      })
+                      .catch((err) => setYtError(ytErrorText(err)))
+                      .finally(() => setYtBusy(false))
+                  }}
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50"
+                >
+                  <Plus size={12} /> {t.ytAdd}
+                </button>
+              </div>
+
+              <div className="mt-2.5 rounded-xl bg-white/5 px-3 py-2.5">
+                <label className="text-xs font-medium text-white/80">{t.ytApiKeyLabel}</label>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <input
+                    type="password"
+                    value={ytKeyDraft}
+                    onChange={(e) => setYtKeyDraft(e.target.value)}
+                    placeholder={yt.apiKey ? '••••••••' : 'AIza…'}
+                    className="min-w-0 flex-1 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white outline-none placeholder:text-white/40"
+                    aria-label={t.ytApiKeyLabel}
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    disabled={!ytKeyDraft.trim()}
+                    onClick={() => {
+                      void yt.setApiKey(ytKeyDraft).then(() => {
+                        setYtKeyDraft('')
+                        setYtError(null)
+                      })
+                    }}
+                    className="shrink-0 rounded-full bg-white/15 px-2.5 py-1.5 text-xs font-semibold transition hover:bg-white/25 disabled:opacity-50"
+                  >
+                    {t.ytSaveKey}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">{t.ytApiKeyHint}</p>
+              </div>
+
+              <button
+                type="button"
+                disabled={ytBusy}
+                onClick={() => {
+                  setYtBusy(true)
+                  setYtError(null)
+                  void (async () => {
+                    const { data } = await supabase.auth.getSession()
+                    const token = data.session?.provider_token
+                    if (!token) {
+                      setYtError(t.ytLoadError)
+                      return
+                    }
+                    await yt.addMinePlaylists(token)
+                  })()
+                    .catch((err) => setYtError(ytErrorText(err)))
+                    .finally(() => setYtBusy(false))
+                }}
+                className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-2 text-sm font-medium transition hover:bg-white/20 disabled:opacity-50"
+              >
+                <ListMusic size={15} /> {t.ytMyPlaylists}
+              </button>
+
+              {ytError ? <p className="mt-2 text-xs text-red-300">{ytError}</p> : null}
+
+              {yt.playlists.length === 0 ? (
+                <p className="mt-3 px-2 py-3 text-sm text-white/60">{t.ytEmpty}</p>
+              ) : (
+                <>
+                  <div className="scroll-slim mt-3 max-h-28 space-y-0.5 overflow-y-auto pr-1">
+                    {yt.playlists.map((playlist) => {
+                      const active = playlist.id === ytSelectedId
+                      return (
+                        <div
+                          key={playlist.id}
+                          className={`group flex items-center gap-2 rounded-xl px-2.5 py-2 transition ${
+                            active ? 'bg-white/15' : 'hover:bg-white/10'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setYtSelectedId(playlist.id)
+                              setYtIndex(0)
+                              setYtPlaying(false)
+                            }}
+                            className="min-w-0 flex-1 text-left"
+                            title={playlist.title}
+                          >
+                            <span className="block truncate text-sm font-medium">{playlist.title}</span>
+                            <span className="block text-[11px] text-white/55">
+                              {playlist.itemCount > 0
+                                ? `${playlist.itemCount}`
+                                : playlist.tracks?.length ?? ''}
+                            </span>
+                          </button>
+                          {playlist.tracks ? (
+                            <button
+                              type="button"
+                              disabled={ytBusy}
+                              aria-label={t.rescanFolder}
+                              title={t.rescanFolder}
+                              onClick={() => {
+                                setYtBusy(true)
+                                setYtError(null)
+                                void yt
+                                  .loadTracks(playlist.id)
+                                  .catch((err) => setYtError(ytErrorText(err)))
+                                  .finally(() => setYtBusy(false))
+                              }}
+                              className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
+                            >
+                              <RefreshCw size={13} />
+                            </button>
+                          ) : null}
+                          <a
+                            href={watchUrl(playlist.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={t.ytOpenYouTube}
+                            title={t.ytOpenYouTube}
+                            className="shrink-0 rounded-full p-1.5 text-white/70 transition hover:bg-white/15 hover:text-white"
+                          >
+                            <ExternalLink size={13} />
+                          </a>
+                          <button
+                            type="button"
+                            aria-label={t.delete}
+                            title={t.delete}
+                            onClick={() => void yt.removePlaylist(playlist.id)}
+                            className="shrink-0 rounded-full p-1.5 text-white/60 opacity-0 transition group-hover:opacity-100 hover:bg-red-500/30 hover:text-white"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {ytSelected ? (
+                    <div className="mt-3">
+                      {ytPlaying ? (
+                        <>
+                          <iframe
+                            key={`${ytSelected.id}-${ytIndex}`}
+                            src={embedPlaylistUrl(ytSelected.id, ytIndex, true, window.location.origin)}
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            title={ytSelected.title}
+                            className="aspect-video w-full rounded-xl bg-black"
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                            allowFullScreen
+                          />
+                          <p className="mt-1.5 text-[11px] text-white/45">{t.ytEmbedNote}</p>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => playYt(ytSelected.id, ytIndex)}
+                          disabled={ytBusy}
+                          className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-2 text-sm font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-60"
+                        >
+                          <Play size={15} /> {ytSelected.title}
+                        </button>
+                      )}
+
+                      {ytSelected.tracks ? (
+                        <div className="scroll-slim mt-2 max-h-48 space-y-0.5 overflow-y-auto pr-1">
+                          {ytSelected.tracks.map((track, i) => (
+                            <button
+                              key={`${track.videoId}-${track.position}`}
+                              type="button"
+                              onClick={() => playYt(ytSelected.id, i)}
+                              className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition ${
+                                ytPlaying && ytIndex === i ? 'bg-white/15' : 'hover:bg-white/10'
+                              }`}
+                              title={track.title}
+                            >
+                              <img
+                                src={`https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`}
+                                alt=""
+                                className="h-9 w-16 shrink-0 rounded-md object-cover"
+                                loading="lazy"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium">{track.title}</span>
+                                <span className="block truncate text-[11px] text-white/55">
+                                  {[track.channelTitle, formatDuration(track.durationSec)]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </span>
+                              </span>
+                              <Play size={14} className="shrink-0 text-white/50" />
+                            </button>
+                          ))}
+                        </div>
+                      ) : yt.apiKey ? (
+                        <button
+                          type="button"
+                          disabled={ytBusy}
+                          onClick={() => {
+                            setYtBusy(true)
+                            setYtError(null)
+                            void (async () => {
+                              const { data } = await supabase.auth.getSession()
+                              await yt.loadTracks(
+                                ytSelected.id,
+                                data.session?.provider_token ?? undefined,
+                              )
+                            })()
+                              .catch((err) => setYtError(ytErrorText(err)))
+                              .finally(() => setYtBusy(false))
+                          }}
+                          className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-2 text-sm font-medium transition hover:bg-white/20 disabled:opacity-50"
+                        >
+                          <RefreshCw size={14} /> {t.rescanFolder}
+                        </button>
+                      ) : (
+                        <p className="mt-2 text-[11px] leading-relaxed text-white/45">{t.ytNeedKey}</p>
+                      )}
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
           )}
 

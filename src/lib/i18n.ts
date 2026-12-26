@@ -165,6 +165,20 @@ export interface Messages {
   storageUsage: string
   syncTasksPins: string
   syncCalendar: string
+  ytTab: string
+  ytPlaceholder: string
+  ytAdd: string
+  ytApiKeyLabel: string
+  ytApiKeyHint: string
+  ytSaveKey: string
+  ytNeedKey: string
+  ytOpenYouTube: string
+  ytEmpty: string
+  ytQuotaError: string
+  ytInvalidKeyError: string
+  ytLoadError: string
+  ytMyPlaylists: string
+  ytEmbedNote: string
 }
 
 const en: Messages = {
@@ -302,6 +316,20 @@ const en: Messages = {
   storageUsage: 'Local storage',
   syncTasksPins: 'Sync Tasks & Pins',
   syncCalendar: 'Sync Calendar',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Paste a playlist link or ID…',
+  ytAdd: 'Add Playlist',
+  ytApiKeyLabel: 'YouTube Data API Key',
+  ytApiKeyHint: 'Free key from your own Google Cloud project (enable YouTube Data API v3). Stored only on this device.',
+  ytSaveKey: 'Save Key',
+  ytNeedKey: 'Add your API key to load the track list, or just press play on a playlist.',
+  ytOpenYouTube: 'Open in YouTube',
+  ytEmpty: 'No playlists yet. Paste a playlist link above.',
+  ytQuotaError: 'YouTube API quota for today is used up. It resets at midnight Pacific Time.',
+  ytInvalidKeyError: 'That API key was not accepted. Check it in Google Cloud Console.',
+  ytLoadError: 'Could not load that playlist. It may be private or removed.',
+  ytMyPlaylists: 'My Playlists',
+  ytEmbedNote: 'Plays in the official embedded player. Some videos cannot be embedded.',
 }
 
 const id: Messages = {
@@ -439,6 +467,20 @@ const id: Messages = {
   storageUsage: 'Penyimpanan lokal',
   syncTasksPins: 'Sinkron Tugas & Pin',
   syncCalendar: 'Sinkron Kalender',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tempel tautan atau ID playlist…',
+  ytAdd: 'Tambah Playlist',
+  ytApiKeyLabel: 'Kunci API YouTube Data',
+  ytApiKeyHint: 'Kunci gratis dari project Google Cloud-mu sendiri (aktifkan YouTube Data API v3). Tersimpan hanya di perangkat ini.',
+  ytSaveKey: 'Simpan Kunci',
+  ytNeedKey: 'Tambahkan API key untuk memuat daftar lagu, atau langsung tekan putar pada playlist.',
+  ytOpenYouTube: 'Buka di YouTube',
+  ytEmpty: 'Belum ada playlist. Tempel tautan playlist di atas.',
+  ytQuotaError: 'Kuota API YouTube hari ini habis. Tereset tengah malam waktu Pasifik.',
+  ytInvalidKeyError: 'API key itu tidak diterima. Periksa di Google Cloud Console.',
+  ytLoadError: 'Playlist itu tidak bisa dimuat. Mungkin privat atau sudah dihapus.',
+  ytMyPlaylists: 'Playlist Saya',
+  ytEmbedNote: 'Diputar di pemutar embed resmi. Beberapa video tidak bisa di-embed.',
 }
 
 const zh: Messages = {
@@ -576,6 +618,20 @@ const zh: Messages = {
   storageUsage: '本地存储',
   syncTasksPins: '同步任务与链接',
   syncCalendar: '同步日历',
+  ytTab: 'YouTube',
+  ytPlaceholder: '粘贴播放列表链接或 ID…',
+  ytAdd: '添加播放列表',
+  ytApiKeyLabel: 'YouTube Data API 密钥',
+  ytApiKeyHint: '使用你自己 Google Cloud 项目的免费密钥（启用 YouTube Data API v3）。仅保存在本设备。',
+  ytSaveKey: '保存密钥',
+  ytNeedKey: '添加 API 密钥以加载曲目列表，或直接播放播放列表。',
+  ytOpenYouTube: '在 YouTube 中打开',
+  ytEmpty: '暂无播放列表。在上方粘贴播放列表链接。',
+  ytQuotaError: '今日 YouTube API 配额已用完，将于太平洋时间午夜重置。',
+  ytInvalidKeyError: '该 API 密钥不被接受。请在 Google Cloud Console 中检查。',
+  ytLoadError: '无法加载该播放列表。它可能为私密或已被删除。',
+  ytMyPlaylists: '我的播放列表',
+  ytEmbedNote: '在官方嵌入播放器中播放。某些视频无法嵌入。',
 }
 
 const ja: Messages = {
@@ -713,6 +769,20 @@ const ja: Messages = {
   storageUsage: 'ローカルストレージ',
   syncTasksPins: 'タスクとリンクを同期',
   syncCalendar: 'カレンダーを同期',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'プレイリストのリンクまたは ID を貼り付け…',
+  ytAdd: 'プレイリストを追加',
+  ytApiKeyLabel: 'YouTube Data API キー',
+  ytApiKeyHint: 'あなたの Google Cloud プロジェクトの無料キー（YouTube Data API v3 を有効化）。このデバイスのみに保存されます。',
+  ytSaveKey: 'キーを保存',
+  ytNeedKey: 'トラック一覧を読み込むには API キーを追加するか、プレイリストをそのまま再生してください。',
+  ytOpenYouTube: 'YouTube で開く',
+  ytEmpty: 'プレイリストはまだありません。上にリンクを貼り付けてください。',
+  ytQuotaError: '今日の YouTube API クォータを使い果たしました。太平洋時間の午前0時にリセットされます。',
+  ytInvalidKeyError: 'その API キーは受け付けられませんでした。Google Cloud Console でご確認ください。',
+  ytLoadError: 'そのプレイリストを読み込めませんでした。非公開か削除されている可能性があります。',
+  ytMyPlaylists: 'マイ プレイリスト',
+  ytEmbedNote: '公式の埋め込みプレーヤーで再生します。一部の動画は埋め込みできません。',
 }
 
 const ko: Messages = {
@@ -850,6 +920,20 @@ const ko: Messages = {
   storageUsage: '로컬 저장소',
   syncTasksPins: '작업 및 링크 동기화',
   syncCalendar: '캘린더 동기화',
+  ytTab: 'YouTube',
+  ytPlaceholder: '재생목록 링크 또는 ID를 붙여넣으세요…',
+  ytAdd: '재생목록 추가',
+  ytApiKeyLabel: 'YouTube Data API 키',
+  ytApiKeyHint: '내 Google Cloud 프로젝트의 무료 키(YouTube Data API v3 활성화). 이 기기에만 저장됩니다.',
+  ytSaveKey: '키 저장',
+  ytNeedKey: '곡 목록을 불러오려면 API 키를 추가하거나 재생목록을 바로 재생하세요.',
+  ytOpenYouTube: 'YouTube에서 열기',
+  ytEmpty: '재생목록이 아직 없습니다. 위에 링크를 붙여넣으세요.',
+  ytQuotaError: '오늘의 YouTube API 할당량이 소진되었습니다. 태평양 시간 자정에 초기화됩니다.',
+  ytInvalidKeyError: '해당 API 키가 허용되지 않았습니다. Google Cloud Console에서 확인하세요.',
+  ytLoadError: '해당 재생목록을 불러올 수 없습니다. 비공개이거나 삭제되었을 수 있습니다.',
+  ytMyPlaylists: '내 재생목록',
+  ytEmbedNote: '공식 임베드 플레이어에서 재생됩니다. 일부 동영상은 임베드할 수 없습니다.',
 }
 
 const jv: Messages = {
@@ -987,6 +1071,20 @@ const jv: Messages = {
   storageUsage: 'Panyimpenan lokal',
   syncTasksPins: 'Sinkron Tugas & Pranala',
   syncCalendar: 'Sinkron Kalender',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tempel pranala utawa ID playlist…',
+  ytAdd: 'Tambah Playlist',
+  ytApiKeyLabel: 'Kunci API YouTube Data',
+  ytApiKeyHint: 'Kunci gratis saka proyek Google Cloud-mu dhewe (aktifna YouTube Data API v3). Kesimpen mung ing piranti iki.',
+  ytSaveKey: 'Simpen Kunci',
+  ytNeedKey: 'Tambahna API key kanggo ngemot pratélan lagu, utawa langsung pencet putar ing playlist.',
+  ytOpenYouTube: 'Buka ing YouTube',
+  ytEmpty: 'Durung ana playlist. Tempelna pranala playlist ing dhuwur.',
+  ytQuotaError: 'Kuota API YouTube dina iki wis entek. Reset tengah wengi wektu Pasifik.',
+  ytInvalidKeyError: 'API key kuwi ora ditampa. Priksa ing Google Cloud Console.',
+  ytLoadError: 'Playlist kuwi ora bisa dimuat. Bisa uga privat utawa wis dibusak.',
+  ytMyPlaylists: 'Playlist-Ku',
+  ytEmbedNote: 'Diputarke ing pamutar embed resmi. Sawetara video ora bisa di-embed.',
 }
 
 const su: Messages = {
@@ -1124,6 +1222,20 @@ const su: Messages = {
   storageUsage: 'Panyimpenan lokal',
   syncTasksPins: 'Singkron Tugas & Tumbu',
   syncCalendar: 'Singkron Kalénder',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tempelkeun tumbu atawa ID playlist…',
+  ytAdd: 'Tambah Playlist',
+  ytApiKeyLabel: 'Konci API YouTube Data',
+  ytApiKeyHint: 'Konci gratis tina proyék Google Cloud anjeun sorangan (aktipkeun YouTube Data API v3). Disimpen ngan di alat ieu.',
+  ytSaveKey: 'Simpen Konci',
+  ytNeedKey: 'Tambihkeun API key pikeun muka daptar lagu, atawa langsung pencét puter dina playlist.',
+  ytOpenYouTube: 'Buka di YouTube',
+  ytEmpty: 'Can aya playlist. Tempelkeun tumbu playlist di luhur.',
+  ytQuotaError: 'Kuota API YouTube dinten ieu parantos béak. Reset tengah peuting waktos Pasifik.',
+  ytInvalidKeyError: 'Konci API éta henteu ditampi. Pariksa di Google Cloud Console.',
+  ytLoadError: 'Playlist éta teu tiasa dimuat. Panginten pribadi atanapi parantos dihapus.',
+  ytMyPlaylists: 'Playlist Abdi',
+  ytEmbedNote: 'Dimaénkeun dina pamuter embed resmi. Sababaraha video teu tiasa di-embed.',
 }
 
 const ms: Messages = {
@@ -1261,6 +1373,20 @@ const ms: Messages = {
   storageUsage: 'Storan tempatan',
   syncTasksPins: 'Segerak Tugasan & Pautan',
   syncCalendar: 'Segerak Kalendar',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tampal pautan atau ID senarai main…',
+  ytAdd: 'Tambah Senarai Main',
+  ytApiKeyLabel: 'Kunci API YouTube Data',
+  ytApiKeyHint: 'Kunci percuma daripada projek Google Cloud anda sendiri (dayakan YouTube Data API v3). Disimpan hanya pada peranti ini.',
+  ytSaveKey: 'Simpan Kunci',
+  ytNeedKey: 'Tambah kunci API untuk memuatkan senarai lagu, atau tekan main pada senarai main.',
+  ytOpenYouTube: 'Buka di YouTube',
+  ytEmpty: 'Belum ada senarai main. Tampal pautan di atas.',
+  ytQuotaError: 'Kuota API YouTube hari ini telah habis. Direset tengah malam Waktu Pasifik.',
+  ytInvalidKeyError: 'Kunci API itu tidak diterima. Semak di Google Cloud Console.',
+  ytLoadError: 'Senarai main itu tidak dapat dimuatkan. Mungkin peribadi atau telah dipadamkan.',
+  ytMyPlaylists: 'Senarai Main Saya',
+  ytEmbedNote: 'Dimainkan dalam pemain benam rasmi. Sesetengah video tidak boleh dibenamkan.',
 }
 
 const bbc: Messages = {
@@ -1398,6 +1524,20 @@ const bbc: Messages = {
   storageUsage: 'Penyimpanan lokal',
   syncTasksPins: 'Sinkron Tugas & Link',
   syncCalendar: 'Sinkron Kalender',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tempel hon link manang ID playlist…',
+  ytAdd: 'Tambahon Playlist',
+  ytApiKeyLabel: 'Kunci API YouTube Data',
+  ytApiKeyHint: 'Kunci gratis saking proyek Google Cloud-mu sandiri (aktifkan YouTube Data API v3). Disimpan holan di alat on.',
+  ytSaveKey: 'Simpon Kunci',
+  ytNeedKey: 'Tambahon API key laho memuat daftar lagu, manang langsung pencet putar playlist i.',
+  ytOpenYouTube: 'Buka di YouTube',
+  ytEmpty: 'Dang adong playlist depe. Tempelhon link playlist di ginjang.',
+  ytQuotaError: 'Kuota API YouTube sadari on habis be. Mareset satonga borngin Waktu Pasifik.',
+  ytInvalidKeyError: 'API key i dang tarjaloi. Periksa di Google Cloud Console.',
+  ytLoadError: 'Playlist i dang boi dimuat. Mungkin privat manang nunga dipundung.',
+  ytMyPlaylists: 'Playlist Ku',
+  ytEmbedNote: 'Diputa di pamutar embed resmi. Piga video dang boi di-embed.',
 }
 
 const mad: Messages = {
@@ -1535,6 +1675,20 @@ const mad: Messages = {
   storageUsage: 'Penyimpanan lokal',
   syncTasksPins: 'Sinkron Tugas & Tautan',
   syncCalendar: 'Sinkron Kalender',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tempel tautan otaba ID playlist…',
+  ytAdd: 'Tambâ Playlist',
+  ytApiKeyLabel: 'Konci API YouTube Data',
+  ytApiKeyHint: 'Konci gratis dâri proyek Google Cloud abâin dhibi (aktifaghi YouTube Data API v3). Èsimpen coma è alat rèya.',
+  ytSaveKey: 'Simpen Konci',
+  ytNeedKey: 'Tambâ API key kaangghuy ngalakè daptar lagu, otaba langsung pencet poter playlist.',
+  ytOpenYouTube: 'Bukka è YouTube',
+  ytEmpty: 'Dâghi adâ playlist. Tempel tautan è attas.',
+  ytQuotaError: 'Kuota API YouTube are rèya ampon abit. Èreset tengah malem bâkto Pasifik.',
+  ytInvalidKeyError: 'Konci API jârèya ètak narèma. Parèksa è Google Cloud Console.',
+  ytLoadError: 'Playlist jârèya ta bisa èlakè. Mungkin pribadi otaba ampon èbuang.',
+  ytMyPlaylists: 'Playlist Abâin',
+  ytEmbedNote: 'Epoter è pemuter embed resmi. Bâdâ video sè ta bisa è-embed.',
 }
 
 const tet: Messages = {
@@ -1672,6 +1826,20 @@ const tet: Messages = {
   storageUsage: 'Armazenamentu lokál',
   syncTasksPins: 'Sinkroniza Tarefas & Ligasaun',
   syncCalendar: 'Sinkroniza Kalandáriu',
+  ytTab: 'YouTube',
+  ytPlaceholder: 'Tau ligasaun ka ID playlist…',
+  ytAdd: 'Tau Playlist',
+  ytApiKeyLabel: 'Xave API YouTube Data',
+  ytApiKeyHint: 'Xave grátis mai husi projetu Google Cloud ida-ne\'e rasik (aktiva YouTube Data API v3). Rai deit iha ekipamentu ida né.',
+  ytSaveKey: 'Rai Xave',
+  ytNeedKey: 'Tau API key atu tau lista kantiga, ka klik direta toca playlist.',
+  ytOpenYouTube: 'Loke iha YouTube',
+  ytEmpty: 'Seidauk iha playlist. Tau ligasaun iha leten.',
+  ytQuotaError: 'Kuota API YouTube ohin loron hotu ona. Reset meiudia loron tempu Pasífiku.',
+  ytInvalidKeyError: 'Xave API né la simu. Verifica iha Google Cloud Console.',
+  ytLoadError: 'La bele tau playlist né. Bele privadu ka apaga ona.',
+  ytMyPlaylists: 'Playlist Hau Nian',
+  ytEmbedNote: 'Toca iha jogu embed ofisiál. Vídiu balu la bele embed.',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su, ms, bbc, mad, tet }
