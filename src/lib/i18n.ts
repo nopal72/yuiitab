@@ -121,6 +121,7 @@ export interface Messages {
   deleteEvent: string
   calendarCollapse: string
   calendarExpand: string
+  githubCredit: string
 }
 
 const en: Messages = {
@@ -219,6 +220,7 @@ const en: Messages = {
   deleteEvent: 'Delete event',
   calendarCollapse: 'Collapse calendar',
   calendarExpand: 'Expand calendar',
+  githubCredit: 'Made by @{user}',
 }
 
 const id: Messages = {
@@ -317,6 +319,7 @@ const id: Messages = {
   deleteEvent: 'Hapus kegiatan',
   calendarCollapse: 'Ciutkan kalender',
   calendarExpand: 'Perluas kalender',
+  githubCredit: 'Dibuat oleh @{user}',
 }
 
 const zh: Messages = {
@@ -415,6 +418,7 @@ const zh: Messages = {
   deleteEvent: '删除活动',
   calendarCollapse: '折叠日历',
   calendarExpand: '展开日历',
+  githubCredit: '作者 @{user}',
 }
 
 const ja: Messages = {
@@ -513,6 +517,7 @@ const ja: Messages = {
   deleteEvent: '予定を削除',
   calendarCollapse: 'カレンダーを折りたたむ',
   calendarExpand: 'カレンダーを展開',
+  githubCredit: '作者 @{user}',
 }
 
 const ko: Messages = {
@@ -611,6 +616,7 @@ const ko: Messages = {
   deleteEvent: '일정 삭제',
   calendarCollapse: '캘린더 축소',
   calendarExpand: '캘린더 확장',
+  githubCredit: '제작자 @{user}',
 }
 
 const jv: Messages = {
@@ -709,6 +715,7 @@ const jv: Messages = {
   deleteEvent: 'Busak kegiatan',
   calendarCollapse: 'Ciutna kalender',
   calendarExpand: 'Jembarna kalender',
+  githubCredit: 'Digawa dening @{user}',
 }
 
 const su: Messages = {
@@ -807,6 +814,7 @@ const su: Messages = {
   deleteEvent: 'Hapus kagiatan',
   calendarCollapse: 'Ciutkeun kalénder',
   calendarExpand: 'Legakeun kalénder',
+  githubCredit: 'Dijieun ku @{user}',
 }
 
 export const dictionaries: Record<LocaleId, Messages> = { id, en, zh, ja, ko, jv, su }

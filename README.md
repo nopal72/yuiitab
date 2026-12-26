@@ -140,4 +140,6 @@ docs/          checklist manual & kredit tema
 
 ---
 
-Terima kasih sudah mampir. Kalau kamu memakai YuiiTab setiap hari, bintang ⭐ di repo ini sangat berarti.
+Dibuat oleh [@nopal72](https://github.com/nopal72).
+
+Terima kasih sudah mampir. Kalau kamu memakai YuiiTab setiap hari, bintang di repo ini sangat berarti.

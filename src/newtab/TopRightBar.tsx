@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   CalendarDays,
   Cloud,
+  Github,
   CloudDrizzle,
   CloudFog,
   CloudLightning,
@@ -508,6 +509,18 @@ export default function TopRightBar({
                 className="h-4 w-4 accent-emerald-400"
               />
             </label>
+          </div>
+
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <a
+              href="https://github.com/nopal72"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-2 text-sm text-white/80 transition hover:text-white"
+            >
+              <Github size={15} className="shrink-0" />
+              <span>{fmt(tr.githubCredit, { user: 'nopal72' })}</span>
+            </a>
           </div>
 
         </div>
