@@ -1151,9 +1151,10 @@ export default function AudioPlayer() {
                             <iframe
                               key={`${ytSelected.id}-${ytIndex}`}
                               src={
-                                ytSelected.tracks?.[ytIndex]?.durationSec != null
+                                ytSelected.tracks && ytSelected.tracks.length > 0
                                   ? embedVideoUrl(
-                                      ytSelected.tracks[ytIndex].videoId,
+                                      ytSelected.tracks[ytIndex]?.videoId ??
+                                        ytSelected.tracks[0].videoId,
                                       window.location.origin,
                                     )
                                   : embedPlaylistUrl(

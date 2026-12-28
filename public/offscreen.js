@@ -47,6 +47,8 @@ function clearTimer() {
   }
 }
 
+let loadToken = 0
+
 function ensureIframe(src) {
   if (!iframe) {
     iframe = document.createElement('iframe')
@@ -54,6 +56,21 @@ function ensureIframe(src) {
     // Ukuran player minimum yang direkomendasikan YouTube (480x270).
     iframe.setAttribute('width', '480')
     iframe.setAttribute('height', '270')
+    // Autoplay di dokumen offscreen diblokir tanpa aktivasi — mulai manual
+    // lewat perintah playVideo setelah iframe dimuat (terbukti bekerja).
+    iframe.addEventListener('load', () => {
+      const token = loadToken
+      for (const delay of [400, 1600]) {
+        setTimeout(() => {
+          if (token === loadToken && iframe) {
+            iframe.contentWindow?.postMessage(
+              JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+              '*',
+            )
+          }
+        }, delay)
+      }
+    })
     container.appendChild(iframe)
   }
   if (iframe.src !== src) iframe.src = src
@@ -74,6 +91,7 @@ function pickNext(from) {
 
 function loadCurrent() {
   clearTimer()
+  loadToken++
   const track = queue[index]
   if (!track) {
     ensureIframe(embedPlaylistUrl(playlistId))
@@ -82,9 +100,11 @@ function loadCurrent() {
   }
   played.add(index)
   setSession(track.title, track.channelTitle)
+  // Selalu embed per-video: embed playlist memetakan index secara salah
+  // untuk playlist YouTube Music (lagu kedua bisa "unavailable").
+  ensureIframe(embedVideoUrl(track.videoId))
   if (typeof track.durationSec === 'number') {
-    // Durasi diketahui (jalur API key): embed per-video + timer maju sendiri.
-    ensureIframe(embedVideoUrl(track.videoId))
+    // Durasi diketahui (jalur API key): timer sebagai cadangan auto-lanjut.
     timer = setTimeout(() => {
       const next = pickNext(index)
       if (next >= 0) {
@@ -92,12 +112,69 @@ function loadCurrent() {
         loadCurrent()
       }
     }, (track.durationSec + 3) * 1000)
-  } else {
-    // Durasi tak diketahui (feed): serahkan maju-lagunya ke player playlist
-    // resmi YouTube sendiri agar lagu selesai tetap lanjut otomatis.
-    ensureIframe(embedPlaylistUrl(playlistId, index))
   }
 }
+
+async function persistEmbeddable(videoId, embeddable) {
+  try {
+    const key = 'yuiitab.youtube.v1'
+    const stored = await chrome.storage.local.get(key)
+    const doc = stored[key]
+    if (!doc || !Array.isArray(doc.playlists)) return
+    doc.playlists = doc.playlists.map((p) =>
+      p.id === playlistId && Array.isArray(p.tracks)
+        ? {
+            ...p,
+            tracks: p.tracks.map((tr) =>
+              tr.videoId === videoId ? { ...tr, embeddable } : tr,
+            ),
+          }
+        : p,
+    )
+    await chrome.storage.local.set({ [key]: doc })
+  } catch {
+    // Tandai kegagalan persist tidak fatal — antrean tetap jalan.
+  }
+}
+
+// Event player (selesai/error) — diterima di sini karena dokumen ini
+// yang menjadi induk langsung iframe.
+window.addEventListener('message', (ev) => {
+  if (!ev.origin.includes('youtube')) return
+  let data
+  try {
+    data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data
+  } catch {
+    return
+  }
+  if (!data || typeof data !== 'object') return
+  const info = data.info
+  const state =
+    typeof info === 'number' ? info : (info?.playerState ?? info?.playbackState)
+  if (data.event === 'onStateChange' && state === 0) {
+    const next = pickNext(index)
+    if (next >= 0) {
+      index = next
+      loadCurrent()
+    }
+    return
+  }
+  if (data.event === 'onError') {
+    const code = typeof data.data === 'number' ? data.data : info
+    if (code === 100 || code === 101 || code === 150) {
+      const current = queue[index]
+      if (current?.embeddable) {
+        current.embeddable = false
+        void persistEmbeddable(current.videoId, false)
+      }
+      const next = pickNext(index)
+      if (next >= 0) {
+        index = next
+        loadCurrent()
+      }
+    }
+  }
+})
 
 function setSession(title, artist) {
   try {
