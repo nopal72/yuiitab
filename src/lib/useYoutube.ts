@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import browser from 'webextension-polyfill'
 import {
   fetchPlaylistFeed,
-  fetchPlaylistMeta,
-  fetchPlaylistTracks,
   loadYtDoc,
   parsePlaylistId,
   saveYtDoc,
@@ -16,7 +14,7 @@ import {
 const STORAGE_KEY = 'yuiitab.youtube.v1'
 
 export function useYoutube() {
-  const [doc, setDoc] = useState<YtDoc>({ version: 1, apiKey: '', playlists: [] })
+  const [doc, setDoc] = useState<YtDoc>({ version: 1, playlists: [] })
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
@@ -47,111 +45,71 @@ export function useYoutube() {
     await saveYtDoc(next)
   }, [])
 
-  const setApiKey = useCallback(
-    async (apiKey: string) => {
-      await persist({ ...doc, apiKey: apiKey.trim() })
-    },
-    [doc, persist],
-  )
-
-  const credential = useCallback(() => ({ apiKey: doc.apiKey || undefined }), [doc.apiKey])
-
   /** Tambah playlist dari URL/ID tempelan. Mengembalikan playlist tersimpan. */
   const addPlaylistByInput = useCallback(
     async (input: string): Promise<SavedPlaylist> => {
       const id = parsePlaylistId(input)
       if (!id) throw new YtApiError('other', 'invalid playlist url')
       const existing = doc.playlists.find((p) => p.id === id)
+      const feed = await fetchPlaylistFeed(id).catch(() => null)
       if (existing) {
-        // Sudah tersimpan: segarkan daftar lagunya (mungkin baru ditambah di YouTube).
-        if (!doc.apiKey) {
-          const feed = await fetchPlaylistFeed(id).catch(() => null)
-          if (feed && feed.tracks.length > 0) {
-            // Terima hasil segar apa adanya (termasuk lebih pendek): feed
-            // sudah diambil dari percobaan terbanyak, dan lagu yang dihapus
-            // pengguna di YouTube harus ikut hilang dari daftar.
-            const refreshed: SavedPlaylist = {
-              ...existing,
-              title: feed.title || existing.title,
-              tracks: feed.tracks,
-              itemCount: feed.tracks.length,
-              tracksFetchedAt: Date.now(),
-            }
-            await persist({
-              ...doc,
-              playlists: doc.playlists.map((p) => (p.id === id ? refreshed : p)),
-            })
-            return refreshed
+        // Sudah tersimpan: segarkan daftar lagunya (mungkin baru diubah di YouTube).
+        // Terima hasil segar apa adanya (termasuk lebih pendek): feed sudah
+        // diambil dari percobaan terbanyak, dan lagu yang dihapus pengguna
+        // di YouTube harus ikut hilang dari daftar.
+        if (feed && feed.tracks.length > 0) {
+          const refreshed: SavedPlaylist = {
+            ...existing,
+            title: feed.title || existing.title,
+            tracks: feed.tracks,
+            itemCount: feed.tracks.length,
+            tracksFetchedAt: Date.now(),
           }
+          await persist({
+            ...doc,
+            playlists: doc.playlists.map((p) => (p.id === id ? refreshed : p)),
+          })
+          return refreshed
         }
         return existing
       }
-      let title = `Playlist ${id.slice(0, 8)}…`
-      let itemCount = 0
-      let tracks: SavedPlaylist['tracks'] = null
-      if (doc.apiKey) {
-        const meta = await fetchPlaylistMeta(id, credential())
-        title = meta.title
-        itemCount = meta.itemCount
-      } else {
-        // Tanpa API key: judul (dan lagu awal) dari feed Atom resmi YouTube.
-        const feed = await fetchPlaylistFeed(id)
-        if (feed) {
-          title = feed.title
-          tracks = feed.tracks
-          itemCount = feed.tracks.length
-        }
-      }
       const saved: SavedPlaylist = {
         id,
-        title,
-        itemCount,
+        title: feed?.title ?? `Playlist ${id.slice(0, 8)}…`,
+        itemCount: feed?.tracks.length ?? 0,
         addedAt: Date.now(),
-        tracks,
-        tracksFetchedAt: tracks ? Date.now() : 0,
+        tracks: feed?.tracks ?? null,
+        tracksFetchedAt: feed ? Date.now() : 0,
       }
       await persist({ ...doc, playlists: [saved, ...doc.playlists] })
       return saved
     },
-    [credential, doc, persist],
+    [doc, persist],
   )
 
-  /** Ambil/segarkan daftar lagu sebuah playlist (API key, atau feed resmi tanpa key). */
+  /** Ambil/segarkan daftar lagu sebuah playlist dari feed resmi YouTube. */
   const loadTracks = useCallback(
     async (playlistId: string): Promise<void> => {
-      const cred: { apiKey?: string } = credential()
-      if (!cred.apiKey) {
-        const feed = await fetchPlaylistFeed(playlistId)
-        if (!feed || feed.tracks.length === 0) {
-          throw new YtApiError('invalid-key', 'API key missing.')
-        }
-        await persist({
-          ...doc,
-          playlists: doc.playlists.map((p) =>
-            p.id === playlistId
-              ? {
-                  ...p,
-                  title: feed.title || p.title,
-                  tracks: feed.tracks,
-                  itemCount: feed.tracks.length,
-                  tracksFetchedAt: Date.now(),
-                }
-              : p,
-          ),
-        })
-        return
+      const feed = await fetchPlaylistFeed(playlistId)
+      if (!feed || feed.tracks.length === 0) {
+        throw new YtApiError('not-found', 'Playlist feed empty.')
       }
-      const tracks = await fetchPlaylistTracks(playlistId, cred)
       await persist({
         ...doc,
         playlists: doc.playlists.map((p) =>
           p.id === playlistId
-            ? { ...p, tracks, itemCount: tracks.length, tracksFetchedAt: Date.now() }
+            ? {
+                ...p,
+                title: feed.title || p.title,
+                tracks: feed.tracks,
+                itemCount: feed.tracks.length,
+                tracksFetchedAt: Date.now(),
+              }
             : p,
         ),
       })
     },
-    [credential, doc, persist],
+    [doc, persist],
   )
 
   /** Tandai lagu tidak bisa di-embed (dari event error player) agar tersimpan. */
@@ -182,10 +140,8 @@ export function useYoutube() {
   )
 
   return {
-    apiKey: doc.apiKey,
     playlists: doc.playlists,
     loaded,
-    setApiKey,
     addPlaylistByInput,
     loadTracks,
     markEmbeddable,
