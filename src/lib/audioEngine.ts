@@ -26,6 +26,8 @@ export interface AudioEngineState {
   track: LocalPlaying | null
   shuffle: boolean
   volume: number
+  positionSec: number
+  durationSec: number | null
   noise: NoiseLevels
   eq: { presetId: EqPresetId; bands: number[] }
   error: string | null
@@ -45,6 +47,8 @@ const initialState: AudioEngineState = {
   track: null,
   shuffle: false,
   volume: 0.8,
+  positionSec: 0,
+  durationSec: null,
   noise: { rain: 0, ocean: 0, forest: 0, cafe: 0 },
   eq: { presetId: 'flat', bands: [...FLAT_GAINS] },
   error: null,
@@ -243,6 +247,19 @@ function ensureLocalEl(): HTMLAudioElement {
   })
   el.addEventListener('pause', () => {
     if (state.mode === 'local') setState({ playing: false, loading: false })
+  })
+  el.addEventListener('loadedmetadata', () => {
+    if (state.mode !== 'local') return
+    setState({
+      durationSec: Number.isFinite(el.duration) ? el.duration : null,
+      positionSec: el.currentTime,
+    })
+  })
+  el.addEventListener('timeupdate', () => {
+    if (state.mode !== 'local') return
+    if (Math.floor(el.currentTime) !== Math.floor(state.positionSec)) {
+      setState({ positionSec: el.currentTime })
+    }
   })
   el.addEventListener('ended', () => {
     if (state.mode === 'local') playNextLocal()
@@ -508,6 +525,8 @@ export async function playLocalTrack(entry: LocalQueueEntry, queue: LocalQueueEn
     playing: false,
     loading: true,
     error: null,
+    positionSec: 0,
+    durationSec: null,
   })
   try {
     await g.ctx.resume()
@@ -515,6 +534,13 @@ export async function playLocalTrack(entry: LocalQueueEntry, queue: LocalQueueEn
   } catch {
     setState({ playing: false, loading: false, error: 'Gagal memutar berkas audio ini.' })
   }
+}
+
+export function seekLocal(seconds: number): void {
+  if (!localEl || state.mode !== 'local') return
+  const target = Math.max(0, seconds)
+  localEl.currentTime = target
+  setState({ positionSec: target })
 }
 
 export function playNextLocal(): boolean {

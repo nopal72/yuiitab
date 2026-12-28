@@ -13,6 +13,9 @@ let playlistId = ''
 let playlistTitle = ''
 let played = new Set()
 let timer = null
+let posSec = 0
+let durSec = null
+let endedHandled = false
 
 function embedVideoUrl(videoId) {
   const origin = `chrome-extension://${chrome.runtime.id}`
@@ -60,6 +63,8 @@ function ensureIframe(src) {
     // lewat perintah playVideo setelah iframe dimuat (terbukti bekerja).
     iframe.addEventListener('load', () => {
       const token = loadToken
+      // Jabat tangan widget: tanpa ini player tidak mengirim event/posisi.
+      iframe.contentWindow?.postMessage(JSON.stringify({ event: 'listening' }), '*')
       for (const delay of [400, 1600]) {
         setTimeout(() => {
           if (token === loadToken && iframe) {
@@ -92,6 +97,8 @@ function pickNext(from) {
 function loadCurrent() {
   clearTimer()
   loadToken++
+  posSec = 0
+  endedHandled = false
   const track = queue[index]
   if (!track) {
     ensureIframe(embedPlaylistUrl(playlistId))
@@ -99,6 +106,7 @@ function loadCurrent() {
     return
   }
   played.add(index)
+  durSec = typeof track.durationSec === 'number' ? track.durationSec : null
   setSession(track.title, track.channelTitle)
   // Selalu embed per-video: embed playlist memetakan index secara salah
   // untuk playlist YouTube Music (lagu kedua bisa "unavailable").
@@ -151,7 +159,14 @@ window.addEventListener('message', (ev) => {
   const info = data.info
   const state =
     typeof info === 'number' ? info : (info?.playerState ?? info?.playbackState)
-  if (data.event === 'onStateChange' && state === 0) {
+  if (data.event === 'infoDelivery' && info && typeof info === 'object') {
+    if (typeof info.currentTime === 'number') posSec = info.currentTime
+    const d = info.duration ?? info.videoData?.lengthSeconds
+    if (typeof d === 'number' && d > 0) durSec = d
+  }
+  if ((data.event === 'onStateChange' || data.event === 'infoDelivery') && state === 0) {
+    if (endedHandled) return
+    endedHandled = true
     const next = pickNext(index)
     if (next >= 0) {
       index = next
@@ -202,6 +217,8 @@ function status() {
     title: playlistTitle,
     index,
     shuffle,
+    positionSec: posSec,
+    durationSec: durSec,
   }
 }
 
@@ -268,6 +285,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse({ ok: true, status: status() })
   } else if (type === 'ytSetShuffle') {
     shuffle = Boolean(message.shuffle)
+    sendResponse({ ok: true, status: status() })
+  } else if (type === 'ytSeek') {
+    const sec = Number(message.sec)
+    if (Number.isFinite(sec) && iframe) {
+      iframe.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'seekTo', args: [sec, true] }),
+        '*',
+      )
+      posSec = sec
+    }
     sendResponse({ ok: true, status: status() })
   } else if (type === 'ytStatus') {
     sendResponse({ ok: true, status: status() })
