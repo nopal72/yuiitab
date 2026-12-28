@@ -264,6 +264,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     index = Math.max(0, Math.min(message.index || 0, Math.max(0, queue.length - 1)))
     loadCurrent()
     sendResponse({ ok: true, status: status() })
+  } else if (type === 'ytPause') {
+    unload()
+    sendResponse({ ok: true, status: status() })
   } else if (type === 'ytStop') {
     unload()
     sendResponse({ ok: true, status: status() })

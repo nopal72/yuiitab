@@ -384,18 +384,38 @@ export default function AudioPlayer() {
       setYtSelectedId(playlistId)
       setYtIndex(index)
       setYtPlaying(true)
-      // Jalur utama: embed terlihat di panel. Player latar offscreen hanya
-      // mengambil alih saat panel ditutup (lihat transferToOffscreen).
-      setYtInline(true)
       const playlist = yt.playlists.find((p) => p.id === playlistId)
       setYtPos({ sec: 0, dur: playlist?.tracks?.[index]?.durationSec ?? null })
+      if (!open) {
+        // Panel tertutup: putar lewat dokumen latar offscreen.
+        setYtInline(false)
+        try {
+          await ensureOffscreen()
+          await sendToOffscreen({
+            type: 'ytPlay',
+            playlistId,
+            title: playlist?.title ?? '',
+            tracks: playlist?.tracks ?? [],
+            index,
+            shuffle: ytShuffle,
+          })
+        } catch (err) {
+          console.error('[YuiiTab yt] offscreen play failed:', err)
+          setYtPlaying(false)
+          setYtError(t.ytLoadError)
+        }
+        return
+      }
+      // Jalur utama saat panel terbuka: embed terlihat di panel. Player
+      // latar offscreen hanya mengambil alih saat panel ditutup.
+      setYtInline(true)
       try {
         await offscreenApi()?.closeDocument()
       } catch {
         // Tidak ada dokumen latar — abaikan.
       }
     },
-    [ytSelectedId, yt.playlists],
+    [ytSelectedId, yt.playlists, ytShuffle, open, t],
   )
 
   // Cermin status putar terbaru untuk transfer saat panel/halaman ditutup.
@@ -1645,6 +1665,65 @@ export default function AudioPlayer() {
             type="button"
             onClick={() => stopAll()}
             aria-label={t.stop}
+            className="shrink-0 rounded-full p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      ) : ytPlaying && !open ? (
+        <div className="glass-panel flex max-w-[calc(100vw-2.5rem)] items-center gap-2.5 rounded-full py-2 pr-2 pl-3 shadow-lg">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex min-w-0 items-center gap-2.5"
+            title={t.musicTitle}
+          >
+            {ytSelected?.tracks?.[ytIndex] ? (
+              <img
+                src={`https://i.ytimg.com/vi/${ytSelected.tracks[ytIndex].videoId}/mqdefault.jpg`}
+                alt=""
+                className="h-8 w-8 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <Disc3 size={20} className="shrink-0 animate-[spin_5s_linear_infinite] text-white/85" />
+            )}
+            <span className="max-w-44 truncate text-sm font-medium">
+              {ytSelected?.tracks?.[ytIndex]
+                ? `${ytSelected.tracks[ytIndex].channelTitle ? `${ytSelected.tracks[ytIndex].channelTitle} - ` : ''}${ytSelected.tracks[ytIndex].title}`
+                : (ytSelected?.title ?? '')}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setYtPlaying(false)
+              void sendToOffscreen({ type: 'ytPause' }).catch(() => {})
+            }}
+            aria-label={t.pause}
+            title={t.pause}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-800 transition hover:bg-gray-100"
+          >
+            <Pause size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const tracks = ytSelected?.tracks
+              if (!tracks || !ytSelected) return
+              const next = nextYtIndex(tracks, ytIndex)
+              if (next >= 0) void playYt(ytSelected.id, next)
+            }}
+            aria-label={t.ytNext}
+            title={t.ytNext}
+            className="shrink-0 rounded-full p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
+          >
+            <SkipForward size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void stopYt()}
+            aria-label={t.stop}
+            title={t.stop}
             className="shrink-0 rounded-full p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
           >
             <X size={15} />
