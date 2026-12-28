@@ -16,6 +16,7 @@ let timer = null
 let posSec = 0
 let durSec = null
 let endedHandled = false
+let pausedFlag = false
 
 function embedVideoUrl(videoId) {
   const origin = `chrome-extension://${chrome.runtime.id}`
@@ -94,11 +95,56 @@ function pickNext(from) {
   return queue.findIndex((tr, i) => i > from && tr.embeddable)
 }
 
+function sendCommand(func, args) {
+  iframe?.contentWindow?.postMessage(
+    JSON.stringify({ event: 'command', func, args: args || [] }),
+    '*',
+  )
+}
+
+function armTimer() {
+  clearTimer()
+  const track = queue[index]
+  if (!track || typeof track.durationSec !== 'number' || pausedFlag) return
+  const remaining = Math.max(0, track.durationSec - posSec + 3)
+  timer = setTimeout(() => {
+    const next = pickNext(index)
+    if (next >= 0) {
+      index = next
+      loadCurrent()
+    }
+  }, remaining * 1000)
+}
+
+function pausePlayback() {
+  // Pause asli: player tetap hidup & posisinya dipertahankan.
+  sendCommand('pauseVideo')
+  pausedFlag = true
+  clearTimer()
+  try {
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'
+  } catch {}
+}
+
+function resumePlayback() {
+  if (!iframe || !iframe.src || iframe.src.endsWith('about:blank')) {
+    loadCurrent()
+    return
+  }
+  sendCommand('playVideo')
+  pausedFlag = false
+  try {
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'
+  } catch {}
+  armTimer()
+}
+
 function loadCurrent() {
   clearTimer()
   loadToken++
   posSec = 0
   endedHandled = false
+  pausedFlag = false
   const track = queue[index]
   if (!track) {
     ensureIframe(embedPlaylistUrl(playlistId))
@@ -113,13 +159,7 @@ function loadCurrent() {
   ensureIframe(embedVideoUrl(track.videoId))
   if (typeof track.durationSec === 'number') {
     // Durasi diketahui (jalur API key): timer sebagai cadangan auto-lanjut.
-    timer = setTimeout(() => {
-      const next = pickNext(index)
-      if (next >= 0) {
-        index = next
-        loadCurrent()
-      }
-    }, (track.durationSec + 3) * 1000)
+    armTimer()
   }
 }
 
@@ -164,6 +204,8 @@ window.addEventListener('message', (ev) => {
     const d = info.duration ?? info.videoData?.lengthSeconds
     if (typeof d === 'number' && d > 0) durSec = d
   }
+  if (state === 1) pausedFlag = false
+  else if (state === 2) pausedFlag = true
   if ((data.event === 'onStateChange' || data.event === 'infoDelivery') && state === 0) {
     if (endedHandled) return
     endedHandled = true
@@ -219,6 +261,7 @@ function status() {
     shuffle,
     positionSec: posSec,
     durationSec: durSec,
+    paused: pausedFlag,
   }
 }
 
@@ -246,8 +289,8 @@ if ('mediaSession' in navigator) {
       }
     }
   })
-  on('play', () => loadCurrent())
-  on('pause', () => unload())
+  on('play', () => resumePlayback())
+  on('pause', () => pausePlayback())
   on('stop', () => unload())
 }
 
@@ -265,7 +308,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     loadCurrent()
     sendResponse({ ok: true, status: status() })
   } else if (type === 'ytPause') {
-    unload()
+    pausePlayback()
+    sendResponse({ ok: true, status: status() })
+  } else if (type === 'ytResume') {
+    resumePlayback()
     sendResponse({ ok: true, status: status() })
   } else if (type === 'ytStop') {
     unload()

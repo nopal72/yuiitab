@@ -236,6 +236,7 @@ export default function AudioPlayer() {
   const [ytInput, setYtInput] = useState('')
   const [ytSelectedId, setYtSelectedId] = useState<string | null>(null)
   const [ytPlaying, setYtPlaying] = useState(false)
+  const [ytPaused, setYtPaused] = useState(false)
   const [ytPos, setYtPos] = useState<{ sec: number; dur: number | null }>({ sec: 0, dur: null })
   // Loading hanya pada playlist yang sedang diproses (id-nya), bukan semuanya.
   const [ytBusyId, setYtBusyId] = useState<string | null>(null)
@@ -370,6 +371,7 @@ export default function AudioPlayer() {
       setYtSelectedId(playlistId)
       setYtIndex(index)
       setYtPlaying(true)
+      setYtPaused(false)
       const playlist = yt.playlists.find((p) => p.id === playlistId)
       setYtPos({ sec: 0, dur: playlist?.tracks?.[index]?.durationSec ?? null })
       const payload = {
@@ -406,6 +408,7 @@ export default function AudioPlayer() {
 
   const stopYt = useCallback(async () => {
     setYtPlaying(false)
+    setYtPaused(false)
     try {
       await offscreenApi()?.closeDocument()
     } catch {
@@ -444,13 +447,22 @@ export default function AudioPlayer() {
     void (async () => {
       try {
         const res = (await sendToOffscreen({ type: 'ytStatus' })) as
-          | { status?: { playing?: boolean; playlistId?: string; index?: number; shuffle?: boolean } }
+          | {
+              status?: {
+                playing?: boolean
+                playlistId?: string
+                index?: number
+                shuffle?: boolean
+                paused?: boolean
+              }
+            }
           | undefined
         const st = res?.status
         if (!cancelled && st?.playing && st.playlistId) {
           setYtSelectedId(st.playlistId)
           setYtIndex(st.index ?? 0)
           setYtPlaying(true)
+          setYtPaused(Boolean(st.paused))
           if (typeof st.shuffle === 'boolean') setYtShuffle(st.shuffle)
         }
       } catch {
@@ -468,11 +480,13 @@ export default function AudioPlayer() {
     const timer = window.setInterval(() => {
       void sendToOffscreen({ type: 'ytStatus' })
         .then((res) => {
-          const st = (res as { status?: { positionSec?: number; durationSec?: number | null } } | undefined)
-            ?.status
+          const st = (res as {
+            status?: { positionSec?: number; durationSec?: number | null; paused?: boolean }
+          } | undefined)?.status
           if (st && typeof st.positionSec === 'number') {
             setYtPos({ sec: st.positionSec, dur: st.durationSec ?? null })
           }
+          if (st && typeof st.paused === 'boolean') setYtPaused(st.paused)
         })
         .catch(() => {})
     }, 1000)
@@ -1116,6 +1130,23 @@ export default function AudioPlayer() {
                             </span>
                             <button
                               type="button"
+                              onClick={() => {
+                                if (ytPaused) {
+                                  setYtPaused(false)
+                                  void sendToOffscreen({ type: 'ytResume' }).catch(() => {})
+                                } else {
+                                  setYtPaused(true)
+                                  void sendToOffscreen({ type: 'ytPause' }).catch(() => {})
+                                }
+                              }}
+                              aria-label={ytPaused ? t.play : t.pause}
+                              title={ytPaused ? t.play : t.pause}
+                              className="shrink-0 rounded-full p-2 text-white/80 transition hover:bg-white/15 hover:text-white"
+                            >
+                              {ytPaused ? <Play size={13} /> : <Pause size={13} />}
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void stopYt()}
                               aria-label={t.stop}
                               title={t.stop}
@@ -1333,7 +1364,10 @@ export default function AudioPlayer() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (ytPlaying) {
+                    if (ytPlaying && ytPaused) {
+                      setYtPaused(false)
+                      void sendToOffscreen({ type: 'ytResume' }).catch(() => {})
+                    } else if (ytPlaying) {
                       void stopYt()
                     } else if (ytSelected) {
                       let start = ytIndex
@@ -1346,10 +1380,18 @@ export default function AudioPlayer() {
                   }}
                   disabled={!ytPlaying && !ytSelected}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-gray-800 shadow transition hover:bg-gray-100 disabled:opacity-50"
-                  aria-label={ytPlaying ? t.stop : t.play}
-                  title={ytPlaying ? t.stop : t.play}
+                  aria-label={ytPlaying ? (ytPaused ? t.play : t.stop) : t.play}
+                  title={ytPlaying ? (ytPaused ? t.play : t.stop) : t.play}
                 >
-                  {ytPlaying ? <Square size={15} /> : <Play size={16} className="ml-0.5" />}
+                  {ytPlaying ? (
+                    ytPaused ? (
+                      <Play size={16} className="ml-0.5" />
+                    ) : (
+                      <Square size={15} />
+                    )
+                  ) : (
+                    <Play size={16} className="ml-0.5" />
+                  )}
                 </button>
                 <Volume2 size={16} className="shrink-0 text-white/40" />
                 <input
@@ -1471,14 +1513,19 @@ export default function AudioPlayer() {
           <button
             type="button"
             onClick={() => {
-              setYtPlaying(false)
-              void sendToOffscreen({ type: 'ytPause' }).catch(() => {})
+              if (ytPaused) {
+                setYtPaused(false)
+                void sendToOffscreen({ type: 'ytResume' }).catch(() => {})
+              } else {
+                setYtPaused(true)
+                void sendToOffscreen({ type: 'ytPause' }).catch(() => {})
+              }
             }}
-            aria-label={t.pause}
-            title={t.pause}
+            aria-label={ytPaused ? t.play : t.pause}
+            title={ytPaused ? t.play : t.pause}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-800 transition hover:bg-gray-100"
           >
-            <Pause size={14} />
+            {ytPaused ? <Play size={14} className="ml-0.5" /> : <Pause size={14} />}
           </button>
           <button
             type="button"
