@@ -529,7 +529,7 @@ export default function AudioPlayer() {
   return (
     <div className="relative z-20 flex flex-col items-start gap-3">
       {open ? (
-        <section className="scroll-slim absolute bottom-full left-0 z-30 mb-3 max-h-[calc(100vh-7rem)] w-[340px] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/12 bg-neutral-900 p-4 shadow-2xl">
+        <section className="scroll-slim absolute bottom-full left-0 z-30 mb-3 max-h-[calc(100vh-7rem)] w-[380px] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/12 bg-neutral-900 p-4 shadow-2xl">
           <header className="flex items-center justify-between">
             <div className="flex rounded-full bg-white/10 p-1">
               <button
@@ -953,13 +953,13 @@ export default function AudioPlayer() {
                 <p className="mt-3 px-2 py-3 text-sm text-white/60">{t.ytEmpty}</p>
               ) : (
                 <>
-                  <div className="scroll-slim mt-3 max-h-28 space-y-0.5 overflow-y-auto pr-1">
+                  <div className="scroll-slim mt-3 max-h-32 space-y-0.5 overflow-y-auto pr-1">
                     {yt.playlists.map((playlist) => {
                       const active = playlist.id === ytSelectedId
                       return (
                         <div
                           key={playlist.id}
-                          className={`group flex items-center gap-2 rounded-xl px-2.5 py-2 transition ${
+                          className={`group flex items-center gap-2 rounded-xl px-2.5 py-1.5 transition ${
                             active ? 'bg-white/15' : 'hover:bg-white/10'
                           }`}
                         >
@@ -1145,7 +1145,7 @@ export default function AudioPlayer() {
                       )}
 
                       {ytSelected.tracks ? (
-                        <div className="scroll-slim mt-2 max-h-48 space-y-0.5 overflow-y-auto pr-1">
+                        <div className="scroll-slim mt-2 max-h-64 space-y-0.5 overflow-y-auto pr-1">
                           {ytSelected.tracks.map((track, i) => (
                             <button
                               key={`${track.videoId}-${track.position}`}
